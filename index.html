@@ -7,10 +7,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
-<link rel="stylesheet" href="form-sheet.css?v=202611222343">
+<link rel="stylesheet" href="form-sheet.css?v=202612231122">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=202611222343"></script>
-<script src="form-sheet.js?v=202611222343"></script>
+<script src="config.js?v=202612231122"></script>
+<script src="form-sheet.js?v=202612231122"></script>
 <style>
   :root{--navy:#0b2e59;--line:#c9d3e0;--bg:#f3f6fa;--accent:#1d5fbf;--err:#c0392b}
   *{box-sizing:border-box}
@@ -45,6 +45,10 @@
   .big{width:100%;padding:14px;font-size:17px}
   .msg{color:var(--err);font-size:14px;margin-top:8px}
   .note{font-size:13px;color:#5b6b80}
+  .cardBtn{display:none;align-items:center;justify-content:center;gap:10px;width:100%;padding:13px;font-size:16px;background:#fff;color:#0f7a4a;border:2px solid #0f7a4a;margin-bottom:6px}
+  .cardBtn.on{display:flex}
+  .cardBtn.live{background:#e9f8ef}
+  #cardMsg{display:none;font-size:14px;background:#eef4fb;border:1px solid #b9cfe8;color:#1d3f66;border-radius:8px;padding:8px 10px;margin:4px 0 8px;line-height:1.6}
   .scanBtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:16px;font-size:17px;background:#0f7a4a;color:#fff;margin-bottom:6px}
   .cropRef{background:#fffdf3;border:1px dashed #e0b100;border-radius:8px;padding:6px 8px}
   .cropRef img{display:block;max-width:100%;max-height:70px;margin-top:4px;border-radius:4px}
@@ -85,6 +89,8 @@
 <header><h1>แบบขอมีเวชระเบียนผู้ป่วยนอก</h1><small>สถานพยาบาลปฐมภูมิ ทร. · ยื่นคำขอออนไลน์ (FM-NMD-OPD-01-R02-01-67)</small></header>
 
 <main id="formView">
+<button type="button" class="cardBtn" id="cardBtn">💳 เสียบบัตรประชาชนที่เครื่องอ่านบัตร แล้วกดที่นี่</button>
+<div id="cardMsg"></div>
 <button type="button" class="scanBtn" id="openCam">📷 ถ่ายรูปบัตรประชาชนเพื่อกรอกข้อมูลอัตโนมัติ</button>
 <div id="ocrNote">ดึงข้อมูลจากบัตรแล้ว ช่องสีเหลืองคือข้อมูลที่อ่านได้ กรุณาตรวจสอบให้ถูกต้องทุกช่อง และกรอกยศเอง</div>
 <p class="note" style="margin:4px 0 14px">ภาพบัตรประมวลผลบนเครื่องของท่านเท่านั้น ไม่มีการส่งหรือเก็บภาพ</p>
@@ -456,7 +462,7 @@ function applyOCR(o,src){
   if(o.a_no||o.a_tambon){ $('#sameAddr').checked=true; $('#curAddr').style.display='none'; }
   $('#ocrNote').style.display='block';
   $('#ocrNote').textContent = n
-    ? `ดึงข้อมูลจากภาพบัตรได้ ${n} ช่อง (สีเหลือง) กรุณาตรวจสอบความถูกต้องทุกช่อง และเลือกยศเอง`
+    ? `ดึงข้อมูลจาก${src==='card'?'ชิปบัตร':'ภาพบัตร'}ได้ ${n} ช่อง (สีเหลือง) กรุณาตรวจสอบความถูกต้องทุกช่อง และเลือกยศเอง`
     : 'อ่านข้อมูลจากภาพไม่ได้ ลองถ่ายใหม่ให้บัตรเต็มกรอบ แสงพอ ไม่มีเงาหรือแสงสะท้อน';
   return n;
 }
@@ -813,6 +819,79 @@ function fitSheet(){
 }
 $('#back').onclick=()=>{$('#paper').style.display='none';$('#formView').style.display='block';document.querySelector('header').style.display='block';sizeCanvas();};
 function showErr(m){ const e=$('#sendErr'); e.textContent=m; e.style.display=m?'block':'none'; }
+
+/* ---------- เครื่องอ่านบัตร (smart card) ผ่านโปรแกรมช่วยอ่านบัตรบนเครื่อง Windows ---------- */
+(()=>{
+  const AGENT='http://127.0.0.1:8765', KEY='opdCardAgent', btn=$('#cardBtn'), msg=$('#cardMsg');
+  const say=(t,html)=>{ msg.style.display=t?'block':'none'; if(html) msg.innerHTML=t; else msg.textContent=t; };
+  const HELP='ยังไม่พบโปรแกรมอ่านบัตรบนเครื่องนี้ (ใช้ได้เฉพาะคอมพิวเตอร์ Windows ที่ต่อเครื่องอ่านบัตร) '+
+    '— เจ้าหน้าที่ดาวน์โหลด <a href="https://github.com/kittaprapon3/opd-form/raw/main/cardreader.zip">cardreader.zip</a> แตกไฟล์ แล้วเปิด <b>start-card-reader.bat</b> '+
+    'ถ้าเบราว์เซอร์ถามสิทธิ์เข้าถึงอุปกรณ์ในเครื่อง/เครือข่ายภายใน ให้กดอนุญาต · หรือใช้ปุ่มถ่ายรูปบัตรด้านล่างแทน';
+  let remembered=false; try{ remembered=localStorage.getItem(KEY)==='1'; }catch(e){}
+  // แสดงปุ่มบนคอมพิวเตอร์ (เมาส์) หรือเครื่องที่เคยใช้เครื่องอ่านบัตรแล้ว — มือถือไม่แสดง จะได้ไม่ถามสิทธิ์โดยไม่จำเป็น
+  if(remembered || matchMedia('(pointer:fine)').matches) btn.classList.add('on');
+  const get=async (path,ms)=>{ const c=new AbortController(), t=setTimeout(()=>c.abort(),ms);
+    try{ const r=await fetch(AGENT+path,{signal:c.signal,cache:'no-store'}); return await r.json(); } finally{ clearTimeout(t); } };
+
+  function thaiTokens(s){ return (s||'').split('#').map(x=>x.trim()).filter(Boolean); }
+  function toForm(d){
+    const o={};
+    if(d.cid && validCID(d.cid)) o.cid=fmtCID(d.cid);
+    const nm=(d.th||'').split('#').map(x=>x.trim());          // คำนำหน้า#ชื่อ#ชื่อกลาง#นามสกุล
+    if(nm.length>=4){ o.fname=[nm[1],nm[2]].filter(Boolean).join(' '); o.lname=nm.slice(3).filter(Boolean).join(' '); }
+    if(d.gender==='1') o.sex='ชาย'; else if(d.gender==='2') o.sex='หญิง';
+    const m=/^(\d{4})(\d{2})(\d{2})$/.exec(d.dob||'');
+    if(m && +m[2] && +m[3]) o.dob=iso(+m[1]-543,+m[2],+m[3]);
+    const extra=[];
+    thaiTokens(d.address).forEach((t,i)=>{ let r;
+      if(i===0 && /^\d/.test(t)) o.a_no=t;
+      else if(r=t.match(/^หมู่(?:ที่)?\s*(.+)$/)) o.a_moo=r[1];
+      else if(r=t.match(/^(?:ซอย|ซ\.)\s*(.+)$/)) o.a_soi=r[1];
+      else if(r=t.match(/^(?:ถนน|ถ\.)\s*(.+)$/)) o.a_road=r[1];
+      else if(r=t.match(/^(?:ตำบล|แขวง)\s*(.+)$/)) o.a_tambon=r[1];
+      else if(r=t.match(/^(?:อำเภอ|เขต)\s*(.+)$/)) o.a_amphoe=r[1];
+      else if(r=t.match(/^จังหวัด\s*(.+)$/)) o.a_prov=r[1];
+      else if(/^กรุงเทพ/.test(t)) o.a_prov='กรุงเทพมหานคร';
+      else extra.push(t);                                       // ตรอก/หมู่บ้าน/อาคาร
+    });
+    if(extra.length) o.a_no=[o.a_no,...extra].filter(Boolean).join(' ');
+    return o;
+  }
+
+  let busy=false, lastCid='', polling=false;
+  async function readCard(manual){
+    if(busy) return; busy=true;
+    if(manual) say('กำลังอ่านบัตร...');
+    try{
+      const d=await get('/read',8000);
+      try{ localStorage.setItem(KEY,'1'); }catch(e){}
+      btn.classList.add('on','live'); startPoll();
+      if(!d.ok){ say(d.error==='noreader'?'ไม่พบเครื่องอ่านบัตร ตรวจสอบสาย USB ของเครื่องอ่านบัตร'
+                    :d.error==='noservice'?'Windows ยังไม่เปิดบริการ Smart Card ลองถอดแล้วเสียบเครื่องอ่านบัตรใหม่'
+                    :'อ่านบัตรไม่สำเร็จ ลองถอดบัตรแล้วเสียบใหม่'); return; }
+      if(!d.card){ if(manual) say('ยังไม่มีบัตรในเครื่องอ่าน เสียบบัตร (ด้านชิปขึ้น) แล้วระบบจะอ่านให้เอง'); return; }
+      const o=toForm(d); lastCid=d.cid||'';
+      const n=applyOCR(o,'card');
+      say(n?'อ่านข้อมูลจากบัตรแล้ว ถอดบัตรคืนได้เลย':'อ่านบัตรได้แต่ไม่พบข้อมูล ลองเสียบใหม่');
+      if(o.dob) calcAge&&calcAge();
+    }catch(e){ if(manual) say(HELP,true); }
+    finally{ busy=false; }
+  }
+  // เมื่อพบโปรแกรมแล้ว คอยดูการเสียบบัตรทุก 1.5 วินาที เสียบบัตรใบใหม่แล้วอ่านให้อัตโนมัติ
+  function startPoll(){
+    if(polling) return; polling=true;
+    let had=true;   // ใบที่อยู่ในเครื่องตอนเริ่ม อ่านไปแล้ว/ให้กดเอง
+    setInterval(async()=>{
+      if(busy||document.hidden) return;
+      try{ const s=await get('/status',2500); btn.classList.add('live');
+        if(s.card && !had){ had=true; readCard(false); }
+        else if(!s.card){ had=false; }
+      }catch(e){ btn.classList.remove('live'); }
+    },1500);
+  }
+  btn.onclick=()=>readCard(true);
+  if(remembered) get('/status',2500).then(s=>{ btn.classList.add('live'); startPoll(); if(s.card) say('มีบัตรเสียบอยู่ในเครื่องอ่าน กดปุ่มด้านบนเพื่ออ่าน หรือถอดแล้วเสียบใหม่'); }).catch(()=>{});
+})();
 </script>
 </body>
 </html>
