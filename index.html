@@ -6,11 +6,10 @@
 <title>แบบขอมีเวชระเบียนผู้ป่วยนอก (ออนไลน์)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
-<link rel="stylesheet" href="form-sheet.css?v=202612231122">
+<link rel="stylesheet" href="form-sheet.css?v=202612231437">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=202612231122"></script>
-<script src="form-sheet.js?v=202612231122"></script>
+<script src="config.js?v=202612231437"></script>
+<script src="form-sheet.js?v=202612231437"></script>
 <style>
   :root{--navy:#0b2e59;--line:#c9d3e0;--bg:#f3f6fa;--accent:#1d5fbf;--err:#c0392b}
   *{box-sizing:border-box}
@@ -91,9 +90,7 @@
 <main id="formView">
 <button type="button" class="cardBtn" id="cardBtn">💳 เสียบบัตรประชาชนที่เครื่องอ่านบัตร แล้วกดที่นี่</button>
 <div id="cardMsg"></div>
-<button type="button" class="scanBtn" id="openCam">📷 ถ่ายรูปบัตรประชาชนเพื่อกรอกข้อมูลอัตโนมัติ</button>
 <div id="ocrNote">ดึงข้อมูลจากบัตรแล้ว ช่องสีเหลืองคือข้อมูลที่อ่านได้ กรุณาตรวจสอบให้ถูกต้องทุกช่อง และกรอกยศเอง</div>
-<p class="note" style="margin:4px 0 14px">ภาพบัตรประมวลผลบนเครื่องของท่านเท่านั้น ไม่มีการส่งหรือเก็บภาพ</p>
 
 <form id="f" novalidate autocomplete="on">
   <section class="card">
@@ -219,21 +216,6 @@
 </form>
 </main>
 
-<!-- Camera -->
-<div id="cam">
-  <div class="camBox"><div class="camInner">
-    <video id="video" playsinline autoplay muted></video>
-    <img id="preview" alt="">
-    <div class="frame" id="frame"><span>วางบัตรประชาชนด้านหน้าให้พอดีกรอบ</span><div class="photo"></div></div>
-  </div></div>
-  <div id="ocrStatus"></div>
-  <div class="camBar">
-    <button type="button" class="ghost" id="camClose">ปิด</button>
-    <button type="button" class="shutter" id="shoot" aria-label="ถ่ายภาพ"></button>
-    <button type="button" class="ghost" id="pickFile">เลือกรูปจากเครื่อง</button>
-    <input type="file" id="fileIn" accept="image/*" capture="environment" hidden>
-  </div>
-</div>
 
 <div id="paper">
   <div class="toolbar">
@@ -385,69 +367,6 @@ form.sex.addEventListener('change',composeRank);
     [P,A,T].forEach(el=>{ el.addEventListener('focus',upd); el.addEventListener('change',upd); });
   }
 })();
-/* ======================================================================
-   ID card OCR
-   ====================================================================== */
-const THAI_MONTH={'มค':1,'กพ':2,'มีค':3,'เมย':4,'พค':5,'มิย':6,'กค':7,'สค':8,'กย':9,'ตค':10,'พย':11,'ธค':12};
-const EN_MONTH={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
-function cleanThai(t){
-  return t.normalize('NFC').replace(/\u0E4D\u0E32/g,'\u0E33')
-    .replace(/[ \t]+(?=[ัิ-ฺ็-๎ะาำ])/g,'')   // space before vowel/tone marks
-    .replace(/([เ-ไ])[ \t]+/g,'$1')                                          // space after leading vowels
-    .replace(/[|_“”"'`]/g,' ').replace(/[ \t]{2,}/g,' ');
-}
-function findCID(text){
-  const fix=text.replace(/[๐-๙]/g,c=>'๐๑๒๓๔๕๖๗๘๙'.indexOf(c)).replace(/ๆ(?=\s*\d)/g,'1').replace(/[Oo]/g,'0').replace(/[Il|]/g,'1').replace(/[Ss]/g,'5').replace(/B/g,'8');
-  const cands=[];
-  for(const line of fix.split('\n')){
-    const runs=line.match(/\d[\d\s\-]{11,24}\d/g)||[];
-    for(const r of runs){const d=r.replace(/\D/g,''); for(let i=0;i+13<=d.length;i++) cands.push(d.slice(i,i+13));}
-  }
-  return cands.find(validCID) || cands.find(c=>c.length===13) || '';
-}
-function parseIDCard(raw){
-  const text=cleanThai(raw), out={}, lines=text.split('\n').map(s=>s.trim()).filter(Boolean);
-  const cid=findCID(raw); if(cid) out.cid=fmtCID(cid);
-
-  // ชื่อ-สกุล ไม่อ่านจากรอบนี้ (อ่านเฉพาะบรรทัดชื่อในรอบที่ 2 เท่านั้น กันข้อความที่อยู่ปนมาเป็นชื่อ)
-  if(!out.sex){ if(/\bMr\.?\s/i.test(text)||/Master/i.test(text)) out.sex='ชาย'; else if(/\b(Mrs|Miss|Ms)\.?\s/i.test(text)) out.sex='หญิง'; }
-
-  // วันเกิด — ลองภาษาอังกฤษก่อน (OCR แม่นกว่า) แล้วค่อยภาษาไทย
-  let m=text.match(/Birth\W{0,3}(\d{1,2})\s*([A-Za-z]{3})[A-Za-z]*\.?\s*(\d{4})/i);
-  if(m && EN_MONTH[m[2].toLowerCase()]) out.dob=iso(+m[3],EN_MONTH[m[2].toLowerCase()],+m[1]);
-  if(!out.dob){
-    m=text.match(/เกิด[^\d\n]{0,12}(\d{1,2})\s*([ก-๎\.\s]{2,8}?)\s*(\d{4})/);
-    if(m){const mo=THAI_MONTH[m[2].replace(/[\.\s]/g,'')]; let y=+m[3]; if(y>2400) y-=543; if(mo) out.dob=iso(y,mo,+m[1]);}
-  }
-
-  m=text.match(/ศาสนา\s*([ก-๎]+)/); if(m) out.religion=m[1];
-
-  // ที่อยู่
-  let ai=lines.findIndex(l=>/ที่อยู่|ทีอยู่|ที่อยุ่/.test(l));
-  if(ai<0) ai=lines.findIndex(l=>/(หมู่|ต\.|ตำบล|แขวง|อ\.|อำเภอ|เขต)\s*[\u0E01-\u0E4E0-9]/.test(l) && !/เกิด|ออกบัตร|หมดอายุ/.test(l));
-  if(ai>=0){
-    let addr=lines[ai].replace(/.*?(ที่อยู่|ทีอยู่|ที่อยุ่)\s*/,'').replace(/^[^0-9\u0E01-\u0E4E]*[A-Za-z]+\s*(?=\d)/,'').replace(/^[^\d]*?(?=\d+[\/\d]*\s+(หมู่|ซ|ถ|ต\.|ตำบล|แขวง))/,'');
-    for(let k=ai+1;k<lines.length && k<=ai+2;k++){
-      if(/ออกบัตร|Issue|หมดอายุ|Expiry|เจ้าพนักงาน/i.test(lines[k])) break;
-      addr+=' '+lines[k];
-    }
-    Object.assign(out,parseAddr(addr));
-  }
-  return out;
-}
-function parseAddr(s){
-  s=s.replace(/\s+/g,'').replace(/(หมู่ที่|หมู่|ซอย|ซ\.|ถนน|ถ\.|ตำบล|แขวง|ต\.|อำเภอ|เขต|อ\.|จังหวัด|จ\.|กรุงเทพ)/g,' $1').replace(/(หมู่ที่|หมู่)(\d)/g,'$1 $2').trim(); const r={}; let m;
-  const W='([\\u0E01-\\u0E4E0-9]+)', WT='([\\u0E01-\\u0E4E]+)';   // WT = ชื่อสถานที่ (ไม่มีตัวเลข)
-  if(m=s.match(/^([0-9][0-9\/\-]*)/)) r.a_no=m[1].replace(/^0+(?=\d)/,'');
-  if(m=s.match(/หม[ูุ]่?\s*(?:ที่?|ท)?\s*\.?\s*(\d{1,3})/)) r.a_moo=m[1];   // รองรับ "หมู่ที 5" ที่ OCR ตกไม้เอก
-  if(m=s.match(new RegExp('(?:ซ\\.|ซอย)\\s*'+W+'(?:\\s(\\d+))?'))) r.a_soi=(m[1]+(m[2]?' '+m[2]:'')).replace(/([\u0E01-\u0E4E])(\d)/,'$1 $2');
-  if(m=s.match(new RegExp('(?:ถ\\.|ถนน)\\s*'+WT))) r.a_road=m[1];
-  if(m=s.match(new RegExp('(?:ต\\.|ตำบล|แขวง)\\s*'+WT))) r.a_tambon=m[1];
-  if(m=s.match(new RegExp('(?:อ\\.|อำเภอ|เขต)\\s*'+WT))) r.a_amphoe=m[1];
-  if(m=s.match(new RegExp('(?:จ\\.|จังหวัด)\\s*'+WT))) r.a_prov=m[1];
-  else if(/กรุงเทพ/.test(s)) r.a_prov='กรุงเทพมหานคร';
-  return r;
-}
 function iso(y,mo,d){return `${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;}
 
 function applyOCR(o,src){
@@ -462,298 +381,13 @@ function applyOCR(o,src){
   if(o.a_no||o.a_tambon){ $('#sameAddr').checked=true; $('#curAddr').style.display='none'; }
   $('#ocrNote').style.display='block';
   $('#ocrNote').textContent = n
-    ? `ดึงข้อมูลจาก${src==='card'?'ชิปบัตร':'ภาพบัตร'}ได้ ${n} ช่อง (สีเหลือง) กรุณาตรวจสอบความถูกต้องทุกช่อง และเลือกยศเอง`
-    : 'อ่านข้อมูลจากภาพไม่ได้ ลองถ่ายใหม่ให้บัตรเต็มกรอบ แสงพอ ไม่มีเงาหรือแสงสะท้อน';
+    ? `ดึงข้อมูลจากบัตรได้ ${n} ช่อง (สีเหลือง) กรุณาตรวจสอบความถูกต้องทุกช่อง และเลือกยศเอง`
+    : 'อ่านข้อมูลจากบัตรไม่ได้ ลองถอดบัตรแล้วเสียบใหม่';
   return n;
 }
 
-/* ---------- Camera ---------- */
-let stream=null, worker=null;
-const video=$('#video'), status=t=>$('#ocrStatus').textContent=t;
-$('#openCam').onclick=async()=>{
-  if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){ $('#fileIn').click(); getWorker().catch(()=>{}); return; }
-  $('#cam').style.display='flex'; $('#shoot').style.display=''; $('#preview').style.display='none'; video.style.display='block'; $('#frame').style.display='block';
-  status('กำลังเปิดกล้อง...');
-  try{
-    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
-    video.srcObject=stream; status('จัดบัตรให้พอดีกรอบ แล้วกดปุ่มถ่าย');
-  }catch(e){
-    status('เปิดกล้องไม่ได้ — กด "เลือกรูปจากเครื่อง" เพื่อถ่ายหรือเลือกรูปบัตรแทน');
-    video.style.display='none'; $('#frame').style.display='none';
-  }
-  getWorker().catch(()=>{});   // preload OCR engine
-};
-function stopCam(){ if(stream){stream.getTracks().forEach(t=>t.stop()); stream=null;} }
-$('#camClose').onclick=()=>{stopCam();$('#cam').style.display='none';};
-$('#pickFile').onclick=()=>$('#fileIn').click();
-$('#fileIn').onchange=async e=>{
-  const f=e.target.files[0]; if(!f) return;
-  $('#cam').style.display='flex'; $('#shoot').style.display='none';
-  const img=new Image(); img.src=URL.createObjectURL(f); await img.decode();
-  const src=grab(img,0,0,img.naturalWidth,img.naturalHeight);
-  showPreview(src); stopCam(); runOCR(src); e.target.value='';
-};
-$('#shoot').onclick=()=>{
-  if(!stream||!video.videoWidth) return;
-  const vr=video.getBoundingClientRect(), fr=$('#frame').getBoundingClientRect(), k=video.videoWidth/vr.width;
-  const src=grab(video,(fr.left-vr.left)*k,(fr.top-vr.top)*k,fr.width*k,fr.height*k);
-  showPreview(src); stopCam(); runOCR(src);
-};
-/* เก็บภาพที่ความละเอียดเต็ม (จำกัดไม่เกิน 3200px) เพื่อใช้ตัดบรรทัดไปอ่านซ้ำ */
-function grab(src,sx,sy,sw,sh){
-  const k=Math.min(1,3200/sw), c=document.createElement('canvas');
-  c.width=Math.round(sw*k); c.height=Math.round(sh*k);
-  c.getContext('2d').drawImage(src,sx,sy,sw,sh,0,0,c.width,c.height); return c;
-}
-function toGray(c){
-  const g=c.getContext('2d'), im=g.getImageData(0,0,c.width,c.height), d=im.data;
-  for(let i=0;i<d.length;i+=4){ // ใช้ช่องสีที่มืดที่สุด ช่วยลดลายพื้นหลังบัตร (ฟ้า/ชมพู)
-    const y=Math.min(d[i],d[i+1],d[i+2])*.6+(.299*d[i]+.587*d[i+1]+.114*d[i+2])*.4; d[i]=d[i+1]=d[i+2]=y; }
-  g.putImageData(im,0,0); return c;
-}
-function stretch(c){
-  const g=c.getContext('2d'), im=g.getImageData(0,0,c.width,c.height), d=im.data, h=new Array(256).fill(0);
-  for(let i=0;i<d.length;i+=4) h[d[i]|0]++;
-  const n=d.length/4; let a=0,lo=0,hi=255; for(;lo<255&&(a+=h[lo])<n*.01;lo++); a=0; for(;hi>0&&(a+=h[hi])<n*.01;hi--);
-  const s=255/Math.max(1,hi-lo);
-  for(let i=0;i<d.length;i+=4){const y=Math.min(255,Math.max(0,(d[i]-lo)*s));d[i]=d[i+1]=d[i+2]=y;}
-  g.putImageData(im,0,0); return c;
-}
-function otsu(c){
-  const g=c.getContext('2d'), im=g.getImageData(0,0,c.width,c.height), d=im.data, h=new Array(256).fill(0);
-  for(let i=0;i<d.length;i+=4) h[d[i]|0]++;
-  const n=d.length/4; let sum=0; for(let t=0;t<256;t++) sum+=t*h[t];
-  let sB=0,wB=0,best=0,th=128;
-  for(let t=0;t<256;t++){wB+=h[t]; if(!wB) continue; const wF=n-wB; if(!wF) break; sB+=t*h[t];
-    const mB=sB/wB, mF=(sum-sB)/wF, v=wB*wF*(mB-mF)**2; if(v>best){best=v;th=t;}}
-  for(let i=0;i<d.length;i+=4){const y=d[i]>th?255:0;d[i]=d[i+1]=d[i+2]=y;}
-  g.putImageData(im,0,0); return c;
-}
-function scaled(src,W){const c=document.createElement('canvas');c.width=W;c.height=Math.round(src.height*W/src.width);
-  c.getContext('2d').drawImage(src,0,0,c.width,c.height);return c;}
-/* ตัดบรรทัดจากภาพเต็ม ปรับเป็นสีเทา+คอนทราสต์เฉพาะส่วนที่ตัด แล้วขยายให้ตัวอักษรสูง targetH px และเว้นขอบขาว */
-function cropLine(src,b,k,targetH,padTop,padBot){
-  // เผื่อขอบบน-ล่างมาก ๆ เพราะกรอบที่ระบบหาได้มักไม่รวมสระบน/วรรณยุกต์ (ั ิ ี ่ ้ ์) และสระล่าง (ุ ู)
-  const h=(b.y1-b.y0)*k, pt=h*(padTop??.55), pb=h*(padBot??.35), px=h*.4;
-  const x0=Math.max(0,b.x0*k-px), y0=Math.max(0,b.y0*k-pt), x1=Math.min(src.width,b.x1*k+px), y1=Math.min(src.height,b.y1*k+pb);
-  const raw=document.createElement('canvas'); raw.width=Math.max(1,Math.round(x1-x0)); raw.height=Math.max(1,Math.round(y1-y0));
-  raw.getContext('2d').drawImage(src,x0,y0,x1-x0,y1-y0,0,0,raw.width,raw.height);
-  stretch(toGray(raw));
-  const s=targetH/raw.height, m=Math.round(targetH*.3), c=document.createElement('canvas');
-  c.width=Math.round(raw.width*s)+m*2; c.height=Math.round(raw.height*s)+m*2;
-  const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height);
-  g.imageSmoothingQuality='high'; g.drawImage(raw,m,m,c.width-m*2,c.height-m*2);
-  return c;
-}
-function cloneC(c){const o=document.createElement('canvas');o.width=c.width;o.height=c.height;o.getContext('2d').drawImage(c,0,0);return o;}
-function showPreview(c){ const p=$('#preview'); p.src=c.toDataURL('image/jpeg',.8); p.style.display='block'; video.style.display='none'; $('#frame').style.display='none'; }
-async function getWorker(){
-  if(worker) return worker;
-  if(!window.Tesseract) throw new Error('ไม่สามารถโหลดระบบอ่านบัตรได้ (ต้องเชื่อมต่ออินเทอร์เน็ต)');
-  worker=await Tesseract.createWorker('tha+eng',1,{logger:m=>{ if(m.status&&m.progress!=null&&$('#cam').style.display!=='none'&&!stream&&m.status!=='recognizing text') status(`กำลังเตรียมระบบอ่านบัตร ${Math.round(m.progress*100)}%`);}});
-  return worker;
-}
-let workerTha=null;
-async function getWorkerTha(){   // ภาษาไทยอย่างเดียว ใช้อ่านบรรทัดชื่อ (ไม่ให้อ่านตัวหนาเพี้ยนเป็นอักษรอังกฤษ)
-  if(workerTha) return workerTha;
-  workerTha=await Tesseract.createWorker('tha',1); return workerTha;
-}
-function linesOf(data){
-  const out=[]; (data.blocks||[]).forEach(b=>(b.paragraphs||[]).forEach(p=>(p.lines||[]).forEach(l=>out.push(l))));
-  return out.sort((a,b)=>a.bbox.y0-b.bbox.y0);
-}
-/* อ่านบรรทัดเดียวซ้ำจากภาพความละเอียดเต็ม 2 ขนาด แล้วเลือกผลที่ระบบมั่นใจที่สุด (รวมผลรอบแรกด้วย) */
-async function readLine(w,src,line,k,extra){
-  const cands=[{text:line.text, conf:line.confidence||0, words:line.words||[]}];
-  const pad=extra&&extra._pad, hs=(extra&&extra._heights)||(pad?[64,100]:[90,130]); extra=extra?{...extra}:null;
-  if(extra){ delete extra._heights; delete extra._pad; if(!Object.keys(extra).length) extra=null; }
-  const imgs=pad? hs.map(h=>cropLine(src,line.bbox,k,h,pad[0],pad[1]))
-                : hs.map((h,i)=>i%2? cropLine(src,line.bbox,k,h,.8,.45) : cropLine(src,line.bbox,k,h)), B=imgs[Math.min(1,imgs.length-1)];
-  await w.setParameters({tessedit_pageseg_mode:'7',...(extra||{})});
-  for(const c of imgs){ const d=(await w.recognize(c,{},{blocks:true,text:true})).data; cands.push({text:d.text.trim(), conf:d.confidence||0, words:linesOf(d).flatMap(l=>l.words||[])}); }
-  await w.setParameters({tessedit_pageseg_mode:'3',...(extra?{tessedit_char_whitelist:''}:{})});
-  cands.sort((a,b)=>b.conf-a.conf);
-  return {text:cands[0].text, all:cands, img:B.toDataURL('image/jpeg',.85)};
-}
-const NAME_RE=/(เด็กชาย|เด็กหญิง|ด\.ช\.|ด\.ญ\.|นางสาว|น\.ส\.|นาง|นาย)/;
-
-/* แยก ชื่อ / นามสกุล จากตำแหน่งคำ: ช่องว่างที่กว้างที่สุดหลังคำนำหน้า = รอยต่อระหว่างชื่อกับนามสกุล
-   (OCR ภาษาไทยมักเว้นวรรคผิดในชื่อ จึงไม่ใช้ช่องว่างในข้อความ) */
-const PFX=['เด็กชาย','เด็กหญิง','ด.ช.','ด.ญ.','นางสาว','น.ส.','นาง','นาย'];
-const ADDR_RE=/ที่อยู่|ทีอยู่|หมู่ที่|ตำบล|อำเภอ|จังหวัด|แขวง|เขต|ซอย|ถนน|(^|\s)[ตอจซถ]\s?\.|\d/;
-const pfxOf=t=>{ const u=t.replace(/\u0E33/g,'า').replace(/\u0E4D/g,''); return PFX.find(p=>u===p); };
-const pfxStart=t=>{ const u=t.replace(/\u0E33/g,'า').replace(/\u0E4D/g,''); return PFX.find(p=>u.startsWith(p)&&u.length>p.length+1); };
-const okName=n=>n&&/^[ก-๎]{2,30}$/.test(n.fname)&&/^[ก-๎]{2,30}$/.test(n.lname)&&!ADDR_RE.test(n.fname+' '+n.lname);
-function sexOf(p){return /^(นาย|เด็กชาย|ด\.ช\.)$/.test(p)?'ชาย':'หญิง';}
-let NAME_EN=null;   // ชื่อภาษาอังกฤษจากบัตร (ตั้งค่าใน runOCR)
-function nameFromWords(words){
-  // 1) เอาเฉพาะคำภาษาไทย (คำนำหน้าตัวหนามัก OCR ออกมาเป็นอักษรอังกฤษมั่ว ๆ เช่น "WIE)" -> ข้ามไป)
-  // ใช้ระดับตัวอักษร (symbols) ถ้ามี เพราะ OCR มักรวม "นาย+ชื่อ+สกุล" เป็นคำเดียว
-  const units=(words||[]).flatMap((w,wi)=>!w||/[A-Za-z]{2,}/.test(w.text||'')?[]:((w.symbols&&w.symbols.length)?w.symbols:[w]).map(u=>({...u,wi})));
-  let ws=units.filter(w=>w&&w.bbox)
-    .map(w=>({t:cleanThai(w.text||'').replace(/[^ก-๎]/g,'').replace(/\u0E4D\u0E32/g,'\u0E33'),b:w.bbox,wi:w.wi})).filter(w=>w.t);
-  if(ws.length<2) return null;
-  // ข้อความรวม + ตำแหน่งตัวอักษร -> คำ
-  const at=()=>{ let S='',map=[]; ws.forEach((w,i)=>{ for(const ch of w.t){ S+=ch; map.push(i);} }); return {S,map}; };
-  const cutAt=(charIdx)=>{ // ตัดทุกอย่างก่อนตำแหน่งตัวอักษร charIdx (แยกคำที่คร่อมอยู่)
-    const {S,map}=at(); if(charIdx>=S.length){ ws=[]; return; }
-    const wi=map[charIdx]; let before=0; for(let k=0;k<wi;k++) before+=ws[k].t.length;
-    ws=ws.slice(wi); ws[0]={...ws[0],t:ws[0].t.slice(charIdx-before)}; ws=ws.filter(w=>w.t);
-  };
-  // 2) ตัดป้าย "ชื่อตัวและชื่อสกุล"
-  { const {S}=at(), head=S.slice(0,24); let end=-1;   // หาจุดจบของป้ายที่ไกลที่สุด (รูปแบบที่ OCR มักอ่านเพี้ยน)
-    for(const p of ['สกุล','สกล','ชื่อกุล','ชือกุล','ชื่อสก','ชือสก','และชื่อ','และชือ']){ const k=head.lastIndexOf(p); if(k>=0) end=Math.max(end,k+p.length); }
-    if(end>0) cutAt(end); }
-  // 3) หาคำนำหน้า (นาย/นาง/นางสาว/...) ที่ปรากฏก่อน แล้วตัดทุกอย่างก่อนหน้า + ตัวคำนำหน้าออก
-  let sex='';
-  { const {S}=at(); const u=S.replace(/ำ/g,'า'); let best=null;
-    for(const p of PFX){ const k=u.indexOf(p); if(k>=0 && k<=Math.max(12,u.length*.6) && (!best||k<best.k||(k===best.k&&p.length>best.p.length))) best={k,p}; }
-    if(best){ sex=sexOf(best.p); cutAt(best.k+best.p.length); } }
-  ws=ws.filter(w=>w.t);
-  if(ws.length<2) return null;
-  // 4) แบ่ง ชื่อ | นามสกุล ที่ช่องว่างกว้างที่สุดระหว่างคำ
-  //    ถ้ามีชื่อภาษาอังกฤษบนบัตร ใช้ตัวอักษรแรก (เช่น Tapyoi -> ท) ช่วยเลือกจุดแบ่งที่ถูก
-  const cuts=[]; for(let i=1;i<ws.length;i++) cuts.push({i,g:ws[i].b.x0-ws[i-1].b.x1}); cuts.sort((a,b)=>b.g-a.g);
-  const join=(a,b)=>ws.slice(a,b).map(w=>w.t).join('');
-  let cut=cuts[0].i; const en=NAME_EN||{};
-  if(en.l){ const ok=cuts.find(c=>okInitial(join(c.i),en.l)!==false && (!en.f||okInitial(join(0,c.i),en.f)!==false)); if(ok) cut=ok.i; }
-  const n={fname:join(0,cut), lname:join(cut), ...(sex?{sex}:{})};
-  return okName(n)?n:null;
-}
-function nameFromText(t){
-  const s=cleanThai(t).replace(/[A-Za-z()\[\]|0-9]+/g,' ').replace(/^.*?(สกุล|สกล)/,'');
-  let sex='', tok=s.split(/\s+/).filter(Boolean).filter(x=>{const p=pfxOf(x); if(p){sex=sexOf(p);return false;} return x.length>=2;});
-  if(tok.length<2) return null;
-  const n={fname:tok[tok.length-2], lname:tok[tok.length-1], ...(sex?{sex}:{})};
-  return okName(n)?n:null;
-}
-
-/* หาบรรทัด "ชื่อตัวและชื่อสกุล" จากตำแหน่งบนบัตร: อยู่ใต้เลขบัตร และอยู่เหนือบรรทัดชื่อภาษาอังกฤษ (Name ...) */
-const thaiCount=s=>(s.match(/[ก-๎]/g)||[]).length;
-const readLineCand=l=>({text:l.text, conf:l.confidence||0, words:l.words||[]});
-function findNameLine(lines){
-  const T=l=>cleanThai(l.text);
-  const lab=lines.find(l=>/ชื่อตัว|ชื่อสกุล|และชื่อ|ตัวและ/.test(T(l)) && !ADDR_RE.test(T(l).replace(/\d/g,'')));
-  if(lab) return lab;
-  const ci=lines.findIndex(l=>(l.text.match(/\d/g)||[]).length>=9);
-  const ei=lines.findIndex(l=>/\bName\b|\bMr\.?\s|\bMiss\b|\bMrs\.?\s|\bMs\.?\s/i.test(l.text));
-  const lo=ci>=0?ci+1:0, hi=ei>=0?ei:lines.length;
-  const between=lines.slice(lo,hi).filter(l=>thaiCount(l.text)>=6 && (l.confidence||0)>=65 && !ADDR_RE.test(T(l)));
-  if(ci>=0 && between.length) return between[0];
-  if(ei>0 && between.length) return between[between.length-1];
-  return lines.find(l=>/(^|\s)(นาย|นางสาว|นาง|น\.ส\.|เด็กชาย|เด็กหญิง)(\s|$)/.test(T(l)) && !ADDR_RE.test(T(l))) || null;
-}
-
-/* เทียบชื่อ ตำบล/อำเภอ/จังหวัด กับฐานข้อมูลที่อยู่ไทย (ปณท.) แล้วแก้ตัวที่ OCR อ่านเพี้ยนให้เป็นชื่อจริงที่ใกล้ที่สุด */
 let ADDR_DB=null;
 async function addrDB(){ if(!ADDR_DB){ try{ ADDR_DB=await (await fetch('thai-address.json')).json(); }catch(e){ ADDR_DB={}; } } return ADDR_DB; }
-function lev(a,b){ a=[...a]; b=[...b]; const m=a.length,n=b.length; if(!m) return n; if(!n) return m;
-  let p=Array.from({length:n+1},(_,j)=>j);
-  for(let i=1;i<=m;i++){ const c=[i]; for(let j=1;j<=n;j++) c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1)); p=c; }
-  return p[n]; }
-function nearest(w,list){ if(!w) return null; w=w.replace(/\s/g,''); let best=null,bd=1e9;
-  const pre=list.filter(x=>[...x].length>=3&&w.startsWith(x)).sort((a,b)=>b.length-a.length)[0]; if(pre) return pre;   // เช่น "ลำแก่น007ภัป" -> "ลำแก่น"
-  for(const x of list){ if(x===w) return x; const d=lev(w,x); if(d<bd){bd=d;best=x;} }
-  return bd<=Math.max(1,Math.floor([...w].length*.34))?best:null; }
-async function snapAddr(o){
-  const db=await addrDB(), provs=Object.keys(db); if(!provs.length) return;
-  let P=o.a_prov?nearest(o.a_prov,provs):null, A=null;
-  if(o.a_amphoe){
-    if(P) A=nearest(o.a_amphoe,Object.keys(db[P]));
-    else{ const all=provs.flatMap(p=>Object.keys(db[p]).map(a=>[p,a])); const hit=nearest(o.a_amphoe,all.map(x=>x[1]));
-          const ps=all.filter(x=>x[1]===hit); if(hit&&ps.length===1){ A=hit; P=ps[0][0]; } }
-  }
-  if(o.a_tambon){
-    const pool=A?db[P][A].map(t=>[A,t]) : P?Object.entries(db[P]).flatMap(([a,ts])=>ts.map(t=>[a,t])) : [];
-    if(pool.length){ const hit=nearest(o.a_tambon,pool.map(x=>x[1]));
-      if(hit){ o.a_tambon=hit; const as=pool.filter(x=>x[1]===hit); if(!A&&as.length===1) A=as[0][0]; } }
-  }
-  if(P) o.a_prov=P; if(A) o.a_amphoe=A;
-}
-
-/* ตรวจตัวอักษรแรกของชื่อไทยกับชื่อภาษาอังกฤษบนบัตร (Name / Last name) — ถ้าตัวแรกไม่เข้ากัน แต่ตัวถัดไปเข้ากัน
-   แปลว่ามีตัวอักษรเกินมาจากคำนำหน้าที่อ่านเพี้ยน (เช่น "อกัญญ์ณัฏฐ์" + Kanyanat -> "กัญญ์ณัฏฐ์") */
-const ROMAN=[['kh','ขฃคฅฆ'],['ch','จฉชฌ'],['th','ฐฑฒถทธ'],['ph','ผพภ'],['ng','ง'],['k','กขคฆ'],['c','จฉช'],['j','จ'],['s','ซศษสฉช'],['t','ฏตทถ'],
-  ['p','ปพผ'],['b','บ'],['d','ดฎ'],['f','ฝฟ'],['h','หฮ'],['l','ลฬ'],['m','ม'],['n','นณ'],['r','ร'],['w','ว'],['y','ยญ'],['v','ว'],['z','ซ'],
-  ['a','อ'],['e','อ'],['i','อ'],['o','อ'],['u','อ']];
-function okInitial(thai,eng){
-  const c=(thai.match(/^[เแโใไ]?([ก-ฮ])/)||[])[1]; if(!c||!eng) return null;
-  const e=eng.toLowerCase(); const r=ROMAN.find(([k])=>e.startsWith(k)); if(!r) return null;
-  return r[1].includes(c);
-}
-function fixInitial(thai,eng){
-  if(!thai||!eng||okInitial(thai,eng)!==false) return thai;
-  for(let cut=1;cut<=2&&cut<thai.length-1;cut++){ const t=thai.slice(cut); if(okInitial(t,eng)) return t; }
-  return thai;
-}
-function engNames(text){
-  const f=(text.match(/Name\W{0,3}(?:Mr|Mrs|Miss|Ms|Master)\.?\s+([A-Za-z]{2,})/i)||[])[1];
-  const l=(text.match(/Last\s*name\W{0,3}([A-Za-z]{2,})/i)||[])[1];
-  return {f,l};
-}
-async function runOCR(src){
-  status('กำลังเตรียมระบบอ่านบัตร... (ครั้งแรกอาจใช้เวลาสักครู่)');
-  try{
-    const w=await getWorker();
-    // รอบที่ 1: อ่านทั้งใบ เพื่อหาตำแหน่งแต่ละบรรทัด
-    status('กำลังอ่านบัตร (1/2)...');
-    const small=stretch(toGray(scaled(src,1600))), k=src.width/1600;
-    const {data}=await w.recognize(small,{},{blocks:true,text:true});
-    const o=parseIDCard(data.text), lines=linesOf(data), crops={};
-    // รอบที่ 2: ตัดบรรทัดสำคัญจากภาพความละเอียดเต็มมาอ่านซ้ำ
-    status('กำลังอ่านชื่อ-ที่อยู่อย่างละเอียด (2/2)...');
-    const t=l=>cleanThai(l.text);
-    NAME_EN=engNames(data.text);
-    const nameL=findNameLine(lines);
-    if(nameL){
-      const wt=await getWorkerTha();
-      const r=await readLine(wt,src,nameL,k,{_heights:[70,90,110,130]}); crops.name=r.img;
-      const p1=readLineCand(nameL);   // ผลรอบแรก (tha+eng)
-      // โหวตแยก "นามสกุล" และ "ชื่อ"
-      // น้ำหนักเสียงตามความมั่นใจ: ผลที่ระบบมั่นใจสูงมีน้ำหนักมากกว่ามาก (ภาพจริงบางครั้งอ่านซ้ำได้แย่กว่ารอบแรก)
-      const cands=r.all.map(c=>({...c,wt:Math.pow(Math.max(0,(c.conf||0)-50)/40,2)})).map(c=>({...c,nm:nameFromWords(c.words)||nameFromText(c.text)})).filter(c=>c.nm);
-      const vote=(arr,key)=>{ const v={}; arr.forEach(c=>{ const x=c.nm[key]; (v[x]=v[x]||{x,n:0,conf:0}).n+=c.wt; v[x].conf=Math.max(v[x].conf,c.conf||0); });
-        return Object.values(v).sort((a,b)=>b.n-a.n||b.conf-a.conf)[0]; };
-      if(window.OCR_DEBUG) window.__ocrDebug={line:nameL.text,cands:cands.map(c=>({t:c.text,conf:Math.round(c.conf),nm:c.nm}))};
-      const ln=vote(cands.filter(c=>(c.conf||0)>=60),'lname');   // ผลที่ระบบไม่มั่นใจ ไม่นำมาใส่
-      if(ln){ let same=cands.filter(c=>c.nm.lname===ln.x&&(c.conf||0)>=70); if(!same.length) same=cands.filter(c=>c.nm.lname===ln.x); const fn=vote(same,'fname');
-        const en=engNames(data.text); o.fname=fixInitial(fn.x,en.f); o.lname=fixInitial(ln.x,en.l); const sx=same.find(c=>c.nm.sex); if(sx) o.sex=sx.nm.sex; }
-    }
-    if(!o.cid || !validCID(o.cid)){   // อ่านเลขบัตรซ้ำแบบรับเฉพาะตัวเลข
-      const cl=lines.find(l=>(l.text.match(/\d/g)||[]).length>=9);
-      if(cl){ const dw=(cl.words||[]).filter(x=>/[\dๆ๐-๙]/.test(x.text)&&x.bbox);
-        const line=dw.length?{text:cl.text,confidence:cl.confidence,words:dw,bbox:{x0:Math.min(...dw.map(x=>x.bbox.x0)),y0:Math.min(...dw.map(x=>x.bbox.y0)),x1:Math.max(...dw.map(x=>x.bbox.x1)),y1:Math.max(...dw.map(x=>x.bbox.y1))}}:cl;
-        const r=await readLine(w,src,line,k,{tessedit_char_whitelist:'0123456789 '});
-        const got=r.all.map(c=>findCID(c.text)).find(validCID); if(got) o.cid=fmtCID(got); }
-    }
-    const ai=lines.findIndex(l=>/ที่อยู่|ทีอยู่/.test(t(l)));
-    if(ai>=0){
-      const AP={_pad:[.25,.2]};
-      const a1=await readLine(w,src,lines[ai],k,{...AP}); let txt=a1.text; crops.addr=[a1.img];
-      const nx=lines[ai+1];
-      if(nx && !/ออกบัตร|Issue|หมดอายุ|Expiry/i.test(nx.text)){ const a2=await readLine(w,src,nx,k,{...AP}); txt+=' '+a2.text; crops.addr.push(a2.img); }
-      const p=parseAddr(cleanThai(txt).replace(/.*?(ที่อยู่|ทีอยู่)\s*/,''));
-      for(const [kk,v] of Object.entries(p)) if(v) o[kk]=v;
-    }
-    try{ await snapAddr(o); }catch(e){}
-    const n=applyOCR(o); showCrops(crops);
-    if(!o.fname){ form.fname.value=''; form.lname.value=''; form.fname.classList.add('invalid'); form.lname.classList.add('invalid');
-      form.fname.placeholder=form.lname.placeholder='อ่านจากบัตรไม่ได้ กรุณากรอกตามภาพ'; composeRank(); }
-    $('#cam').style.display='none';
-    window.scrollTo({top:0,behavior:'smooth'});
-    if(!n) alert('อ่านข้อมูลจากบัตรไม่ได้ กรุณาถ่ายใหม่หรือกรอกเอง');
-  }catch(err){ status('เกิดข้อผิดพลาด: '+err.message); }
-}
-/* แสดงภาพบรรทัดที่ตัดจากบัตรไว้ใต้ช่อง ให้เทียบแก้ได้ทันที */
-function showCrops(c){
-  document.querySelectorAll('.cropRef').forEach(x=>x.remove());
-  const add=(afterEl,imgs,label)=>{ if(!imgs||!imgs.length) return;
-    const d=document.createElement('div'); d.className='cropRef c12';
-    d.innerHTML=`<div class="note">${label}</div>`+imgs.map(s=>`<img src="${s}" alt="">`).join('');
-    afterEl.after(d); };
-  add(form.lname.closest('div'), c.name?[c.name]:null, 'ภาพชื่อจากบัตร — เทียบแล้วแก้ไขช่องชื่อ/นามสกุลได้');
-  add(form.a_prov.closest('div'), c.addr, 'ภาพที่อยู่จากบัตร — เทียบแล้วแก้ไขได้');
-}
 
 /* ======================================================================
    Validate & render onto original page 12
@@ -826,7 +460,7 @@ function showErr(m){ const e=$('#sendErr'); e.textContent=m; e.style.display=m?'
   const say=(t,html)=>{ msg.style.display=t?'block':'none'; if(html) msg.innerHTML=t; else msg.textContent=t; };
   const HELP='ยังไม่พบโปรแกรมอ่านบัตรบนเครื่องนี้ (ใช้ได้เฉพาะคอมพิวเตอร์ Windows ที่ต่อเครื่องอ่านบัตร) '+
     '— เจ้าหน้าที่ดาวน์โหลด <a href="https://github.com/kittaprapon3/opd-form/raw/main/cardreader.zip">cardreader.zip</a> แตกไฟล์ แล้วเปิด <b>start-card-reader.bat</b> '+
-    'ถ้าเบราว์เซอร์ถามสิทธิ์เข้าถึงอุปกรณ์ในเครื่อง/เครือข่ายภายใน ให้กดอนุญาต · หรือใช้ปุ่มถ่ายรูปบัตรด้านล่างแทน';
+    'ถ้าเบราว์เซอร์ถามสิทธิ์เข้าถึงอุปกรณ์ในเครื่อง/เครือข่ายภายใน ให้กดอนุญาต';
   let remembered=false; try{ remembered=localStorage.getItem(KEY)==='1'; }catch(e){}
   // แสดงปุ่มบนคอมพิวเตอร์ (เมาส์) หรือเครื่องที่เคยใช้เครื่องอ่านบัตรแล้ว — มือถือไม่แสดง จะได้ไม่ถามสิทธิ์โดยไม่จำเป็น
   if(remembered || matchMedia('(pointer:fine)').matches) btn.classList.add('on');
