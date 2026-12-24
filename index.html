@@ -6,11 +6,11 @@
 <title>แบบขอมีเวชระเบียนผู้ป่วยนอก (ออนไลน์)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="form-sheet.css?v=202612241258">
+<link rel="stylesheet" href="form-sheet.css?v=202612241300">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-<script src="config.js?v=202612241258"></script>
-<script src="form-sheet.js?v=202612241258"></script>
+<script src="config.js?v=202612241300"></script>
+<script src="form-sheet.js?v=202612241300"></script>
 <style>
   :root{--navy:#0b2e59;--line:#c9d3e0;--bg:#f3f6fa;--accent:#1d5fbf;--err:#c0392b}
   *{box-sizing:border-box}
@@ -551,6 +551,9 @@ function showErr(m){ const e=$('#sendErr'); e.textContent=m; e.style.display=m?'
   const KEY='opdSignStation', msg=$('#ipadMsg'), btn=$('#ipadSign');
   const say=(h)=>{ msg.style.display=h?'block':'none'; msg.innerHTML=h||''; };
   const station=()=>{ try{ return localStorage.getItem(KEY)||''; }catch(e){ return ''; } };
+  // จับคู่ด้วยลิงก์: index.html#pair=<รหัส> (ใช้รหัสเดียวกับลิงก์ sign.html#k=<รหัส> ที่เปิดบน iPad)
+  (()=>{ const m=/[#&]pair=([A-Za-z0-9_-]{20,64})/.exec(location.hash); if(m){ try{ localStorage.setItem(KEY,m[1]); }catch(e){} history.replaceState(null,'',location.pathname+location.search);
+    setTimeout(()=>{ say('✓ จับคู่กับ iPad เรียบร้อยแล้ว (รหัสเครื่อง '+m[1].slice(0,4).toUpperCase()+')'); },300); } })();
   function newStation(){ const b=new Uint8Array(18); crypto.getRandomValues(b);
     const k=btoa(String.fromCharCode(...b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,''); try{ localStorage.setItem(KEY,k); }catch(e){} return k; }
   function openPair(){
