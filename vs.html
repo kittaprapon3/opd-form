@@ -7,7 +7,7 @@
 <title>หน้า V/S — เวชระเบียนผู้ป่วยนอก</title>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=202612241411"></script>
+<script src="config.js?v=202612241434"></script>
 <style>
   :root{--navy:#0b2e59;--line:#d5dde8;--bg:#f3f6fa;--accent:#1d5fbf;--ok:#0f7a4a;--red:#b3261e}
   *{box-sizing:border-box}
@@ -78,7 +78,7 @@
   <h2>เข้าสู่ระบบเจ้าหน้าที่</h2>
   <div class="meta">ใช้บัญชีเดียวกับหน้าเจ้าหน้าที่</div>
   <form id="lf">
-    <label>อีเมล</label><input type="email" id="email" autocomplete="username" required>
+    <label>ชื่อผู้ใช้ หรือ อีเมล</label><input type="text" id="email" autocomplete="username" autocapitalize="none" spellcheck="false" required>
     <label>รหัสผ่าน</label><input type="password" id="pw" autocomplete="current-password" required>
     <button class="primary" type="submit" id="lbtn">เข้าสู่ระบบ</button>
   </form>
@@ -174,7 +174,7 @@ let sb=null, rows=[], timer=null;
 function showLogin(){ clearInterval(timer); $('#app').style.display='none'; $('#login').style.display='block'; $('#logout').style.display='none'; $('#back').style.display='none'; $('#who').textContent=''; }
 $('#lf').onsubmit=async e=>{
   e.preventDefault(); $('#lbtn').disabled=true; msg($('#lmsg'),'');
-  const {data,error}=await sb.auth.signInWithPassword({email:$('#email').value.trim(),password:$('#pw').value});
+  const {data,error}=await sb.auth.signInWithPassword({email:(v=>v.includes('@')?v:v+'@opd.local')($('#email').value.trim().toLowerCase()),password:$('#pw').value});
   $('#lbtn').disabled=false;
   if(error) return msg($('#lmsg'),'เข้าสู่ระบบไม่สำเร็จ: อีเมลหรือรหัสผ่านไม่ถูกต้อง');
   $('#pw').value=''; enter(data.session);
