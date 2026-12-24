@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="เซ็นชื่อ OPD">
+<title>เซ็นชื่อ — แบบขอมีเวชระเบียน</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js?v=202612241300"></script>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;font-family:"Sarabun","Noto Sans Thai",system-ui,sans-serif;background:#eef2f7;color:#1b2a3d;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+  header{background:#0b2a5b;color:#fff;padding:12px 20px;font-size:18px;display:flex;justify-content:space-between;align-items:center}
+  header small{opacity:.7;font-size:13px}
+  .screen{display:none;padding:20px;max-width:1100px;margin:0 auto}
+  .screen.on{display:block}
+  .center{min-height:calc(100vh - 60px);display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px}
+  .center.on{display:flex}
+  .big{font-size:30px;font-weight:700}
+  .muted{color:#5b6b80;font-size:18px}
+  .who{font-size:26px;font-weight:700;color:#0b2a5b;margin:4px 0 10px}
+  .consent{background:#fff;border-radius:12px;padding:14px 18px;font-size:16px;line-height:1.7;max-height:30vh;overflow:auto}
+  .consent p{margin:4px 0}
+  label.agree{display:flex;gap:12px;align-items:center;font-size:20px;font-weight:700;margin:14px 0;background:#fff8d6;border:1px solid #f0d77a;border-radius:12px;padding:12px 16px}
+  label.agree input{width:30px;height:30px}
+  .pad{position:relative;background:#fff;border:3px dashed #8aa3c4;border-radius:14px;touch-action:none}
+  #sig{width:100%;height:38vh;min-height:240px;display:block}
+  .line{position:absolute;left:6%;right:6%;bottom:22%;border-bottom:2px solid #c3cfdd;pointer-events:none}
+  .hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#a5b3c4;font-size:22px;pointer-events:none}
+  .pad.lock{opacity:.45}
+  .btns{display:flex;gap:12px;margin-top:14px}
+  button{font:inherit;font-size:20px;border:0;border-radius:12px;padding:16px 22px;cursor:pointer}
+  .ghost{background:#fff;color:#0b2a5b;border:2px solid #b9c7d8}
+  .ok{background:#0f7a4a;color:#fff;flex:1;font-weight:700}
+  .ok:disabled{background:#9db8aa}
+  .err{color:#a8322a;font-size:17px;min-height:24px;margin-top:8px}
+  .tick{font-size:90px;color:#0f7a4a;line-height:1}
+  .dot{width:14px;height:14px;border-radius:50%;background:#0f7a4a;display:inline-block;animation:p 1.6s infinite}
+  @keyframes p{50%{opacity:.25}}
+</style>
+</head>
+<body>
+<header><span>✍️ เซ็นชื่อแบบขอมีเวชระเบียนผู้ป่วยนอก</span><small id="st"></small></header>
+
+<div class="center" id="vPair">
+  <div class="big">ยังไม่ได้จับคู่กับเครื่องคอมพิวเตอร์</div>
+  <div class="muted">ที่เครื่องคอม เปิดหน้าแบบฟอร์ม กดปุ่ม "จับคู่ iPad" ในส่วนลงชื่อ<br>แล้วใช้กล้อง iPad สแกน QR ที่ขึ้นบนจอ</div>
+</div>
+
+<div class="center" id="vIdle">
+  <div class="big">พร้อมรับลายเซ็น</div>
+  <div class="muted"><span class="dot"></span>&nbsp; รอเจ้าหน้าที่กรอกข้อมูลที่เครื่องคอมพิวเตอร์</div>
+</div>
+
+<div class="screen" id="vSign">
+  <div class="muted">กรุณาตรวจสอบชื่อ อ่านข้อความ แล้วลงลายมือชื่อ</div>
+  <div class="who" id="who"></div>
+  <div class="consent">
+    <p><b>ข้าพเจ้าขอรับรองว่า</b></p>
+    <p>1. ข้อมูลทั้งหมดนี้ถูกต้องตรงกับความเป็นจริงทุกประการ และยินยอมให้โรงพยาบาล/สถานพยาบาลปฐมภูมิ สังกัดกองทัพเรือ ตรวจสอบจากฐานข้อมูลทะเบียนใด ๆของรัฐ รวมถึงอนุญาตให้ใช้รูปภาพและข้อมูลประวัติของข้าพเจ้าเพื่อการมีเวชระเบียนและการรักษา หากข้อมูลใดไม่ถูกต้อง หรือไม่ตรงกับความจริง และอาจจะทำให้เกิดความเสียหายแก่ตัวข้าพเจ้าและบุคคลอื่น ข้าพเจ้ายินยอมรับผิดชอบในความเสียหายที่เกิดขึ้นทุกประการ</p>
+    <p>2. ข้าพเจ้ายินยอมให้ใช้ข้อมูลประวัติการรักษาของข้าพเจ้าไปใช้เพื่อการศึกษา วิจัย หรือการพัฒนาคุณภาพของโรงพยาบาล/สถานพยาบาลปฐมภูมิ สังกัดกองทัพเรือ</p>
+  </div>
+  <label class="agree"><input type="checkbox" id="agree"> ข้าพเจ้า ได้อ่านข้อความดังกล่าวแล้ว จึงลงชื่อไว้เป็นหลักฐาน</label>
+  <div class="pad lock" id="pad"><canvas id="sig"></canvas><div class="line"></div><div class="hint" id="hint">ติ๊กยอมรับด้านบนก่อน แล้วเซ็นชื่อในกรอบนี้</div></div>
+  <div class="btns">
+    <button class="ghost" id="undo">↶ ย้อน</button>
+    <button class="ghost" id="clear">ล้าง</button>
+    <button class="ok" id="ok" disabled>✔ ยืนยันลายเซ็น</button>
+  </div>
+  <div class="err" id="err"></div>
+</div>
+
+<div class="center" id="vDone">
+  <div class="tick">✓</div>
+  <div class="big">ขอบคุณครับ/ค่ะ</div>
+  <div class="muted">ส่งลายเซ็นเรียบร้อยแล้ว</div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s), CFG=window.APP_CONFIG||{};
+const SB=window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY,{auth:{persistSession:false}});
+const KEY='opdSignStation';
+// จับคู่: เปิดจาก QR  sign.html#k=<รหัสเครื่อง>
+(()=>{ const m=/[#&]k=([A-Za-z0-9_-]{20,64})/.exec(location.hash); if(m){ try{localStorage.setItem(KEY,m[1]);}catch(e){} history.replaceState(null,'',location.pathname); } })();
+let STATION=''; try{ STATION=localStorage.getItem(KEY)||''; }catch(e){}
+
+function show(id){ ['vPair','vIdle','vSign','vDone'].forEach(v=>$('#'+v).classList.toggle('on',v===id)); if(id==='vSign') size(); }
+$('#st').textContent=STATION?('เครื่อง '+STATION.slice(0,4).toUpperCase()):'';
+
+/* ----- แผ่นเซ็น ----- */
+const cv=$('#sig'), ctx=cv.getContext('2d'); let strokes=[], cur=null;
+function size(){ const r=cv.getBoundingClientRect(), d=devicePixelRatio||1; if(!r.width) return; cv.width=r.width*d; cv.height=r.height*d; ctx.setTransform(d,0,0,d,0,0); draw(); }
+function draw(){
+  const r=cv.getBoundingClientRect(); ctx.clearRect(0,0,r.width,r.height);
+  ctx.lineCap='round'; ctx.lineJoin='round'; ctx.strokeStyle=ctx.fillStyle='#0a1f6b';
+  for(const s of strokes){ for(let i=1;i<s.length;i++){ const a=s[i-1],b=s[i]; ctx.lineWidth=Math.max(1.6,3.6-Math.hypot(b.x-a.x,b.y-a.y)*0.08); ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke(); }
+    if(s.length===1){ ctx.beginPath(); ctx.arc(s[0].x,s[0].y,1.8,0,7); ctx.fill(); } }
+  $('#hint').style.display=strokes.length?'none':'flex';
+  $('#ok').disabled=!(strokes.length && $('#agree').checked);
+}
+const pt=e=>{ const r=cv.getBoundingClientRect(); return {x:e.clientX-r.left,y:e.clientY-r.top}; };
+cv.addEventListener('pointerdown',e=>{ if(!$('#agree').checked){ $('#err').textContent='กรุณาติ๊ก "ได้อ่านข้อความดังกล่าวแล้ว" ก่อนเซ็นชื่อ'; return; } $('#err').textContent=''; cv.setPointerCapture(e.pointerId); cur=[pt(e)]; strokes.push(cur); draw(); });
+cv.addEventListener('pointermove',e=>{ if(cur){ (e.getCoalescedEvents?e.getCoalescedEvents():[e]).forEach(ev=>cur.push(pt(ev))); draw(); } });
+['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>cur=null));
+$('#undo').onclick=()=>{ strokes.pop(); draw(); };
+$('#clear').onclick=()=>{ strokes=[]; draw(); };
+$('#agree').onchange=()=>{ $('#pad').classList.toggle('lock',!$('#agree').checked); $('#err').textContent=''; draw(); };
+addEventListener('resize',()=>{ const old=cv.getBoundingClientRect().width; strokes=[]; size(); });
+
+/* ----- รับงานจากเครื่องคอม ----- */
+let sess=null, busy=false;
+function startSign(s){ sess=s; strokes=[]; $('#agree').checked=false; $('#pad').classList.add('lock'); $('#err').textContent=''; $('#who').textContent=s.label||''; show('vSign'); }
+async function tick(){
+  if(busy||!STATION||document.hidden) return; busy=true;
+  try{
+    const {data,error}=await SB.rpc('sign_poll',{p_station:STATION}); if(error) throw error;
+    if(data && (!sess || data.id!==sess.id)) startSign(data);
+    else if(!data && sess){ sess=null; show('vIdle'); }      // เจ้าหน้าที่ยกเลิก
+  }catch(e){} finally{ busy=false; }
+}
+$('#ok').onclick=async()=>{
+  if(!sess) return; const w=cv.getBoundingClientRect().width;
+  // ส่งเป็นเส้น (พิกัดหารด้วยความกว้างกรอบ) ให้เครื่องคอมวาดลงช่องลายเซ็นเดิม
+  const data=strokes.map(s=>s.map(p=>[+(p.x/w).toFixed(4),+(p.y/w).toFixed(4)]));
+  $('#ok').disabled=true; $('#err').textContent='กำลังส่ง...'; busy=true;
+  try{
+    const {data:ok,error}=await SB.rpc('sign_submit',{p_station:STATION,p_id:sess.id,p_strokes:data,p_agree:true});
+    if(error) throw error;
+    if(!ok){ $('#err').textContent='รายการนี้ถูกยกเลิกแล้ว'; sess=null; setTimeout(()=>show('vIdle'),1500); return; }
+    sess=null; show('vDone'); setTimeout(()=>{ if(!sess) show('vIdle'); },3500);
+  }catch(e){ $('#err').textContent='ส่งไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วกดยืนยันอีกครั้ง'; $('#ok').disabled=false; }
+  finally{ busy=false; }
+};
+
+// กันจอดับระหว่างรอ
+let lock=null; async function keepAwake(){ try{ if('wakeLock' in navigator && !document.hidden) lock=await navigator.wakeLock.request('screen'); }catch(e){} }
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ keepAwake(); tick(); } });
+
+if(!STATION) show('vPair'); else { show('vIdle'); keepAwake(); tick(); setInterval(tick,1500); }
+</script>
+</body>
+</html>

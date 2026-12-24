@@ -6,10 +6,11 @@
 <title>แบบขอมีเวชระเบียนผู้ป่วยนอก (ออนไลน์)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="form-sheet.css?v=202612231437">
+<link rel="stylesheet" href="form-sheet.css?v=202612241255">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=202612231437"></script>
-<script src="form-sheet.js?v=202612231437"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+<script src="config.js?v=202612241255"></script>
+<script src="form-sheet.js?v=202612241255"></script>
 <style>
   :root{--navy:#0b2e59;--line:#c9d3e0;--bg:#f3f6fa;--accent:#1d5fbf;--err:#c0392b}
   *{box-sizing:border-box}
@@ -48,6 +49,12 @@
   .cardBtn.on{display:flex}
   .cardBtn.live{background:#e9f8ef}
   #cardMsg{display:none;font-size:14px;background:#eef4fb;border:1px solid #b9cfe8;color:#1d3f66;border-radius:8px;padding:8px 10px;margin:4px 0 8px;line-height:1.6}
+  .ipadRow{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+  .ipadRow .ipadGo{flex:1;background:#0b2a5b;color:#fff;padding:12px 16px;font-size:16px}
+  #ipadMsg{display:none;margin-top:8px;font-size:15px;background:#eef4fb;border:1px solid #b9cfe8;color:#1d3f66;border-radius:8px;padding:8px 10px}
+  #pairDlg{border:0;border-radius:14px;padding:20px;max-width:380px;text-align:center}
+  #pairDlg::backdrop{background:rgba(0,0,0,.5)}
+  #pairQR{display:flex;justify-content:center;margin:12px 0}
   .scanBtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:16px;font-size:17px;background:#0f7a4a;color:#fff;margin-bottom:6px}
   .cropRef{background:#fffdf3;border:1px dashed #e0b100;border-radius:8px;padding:6px 8px}
   .cropRef img{display:block;max-width:100%;max-height:70px;margin-top:4px;border-radius:4px}
@@ -209,6 +216,8 @@
     <label style="margin-top:12px">ลงชื่อ (ตัวบรรจง) <span class="req">*</span></label>
     <div class="sigwrap"><canvas id="sig"></canvas><div class="sigline"></div><div class="sighint" id="sigHint">ใช้นิ้วหรือเมาส์เซ็นชื่อในกรอบนี้</div></div>
     <div class="btns"><button type="button" class="ghost" id="sigUndo">↶ ย้อนเส้น</button><button type="button" class="ghost" id="sigClear">ล้างลายเซ็น</button></div>
+    <div class="ipadRow"><button type="button" class="ipadGo" id="ipadSign">📱 ให้คนไข้เซ็นที่ iPad</button><button type="button" class="ghost" id="ipadPair">จับคู่ iPad</button></div>
+    <div id="ipadMsg"></div>
   </section>
 
   <button type="submit" class="primary big">ตรวจสอบและสร้างแบบฟอร์ม</button>
@@ -217,6 +226,16 @@
 </main>
 
 
+<dialog id="pairDlg">
+  <b style="font-size:18px">จับคู่ iPad สำหรับเซ็นชื่อ</b>
+  <div id="pairQR"></div>
+  <div style="font-size:14px;line-height:1.6;color:#41536b">เปิดกล้อง iPad สแกน QR นี้ แล้วเปิดลิงก์ที่ขึ้นมา<br>(แนะนำ: ใน Safari กดแชร์ → "เพิ่มไปยังหน้าจอโฮม" จะเปิดเต็มจอ)</div>
+  <div style="display:flex;gap:8px;justify-content:center;margin-top:14px">
+    <button type="button" class="ghost" id="pairNew">สร้างรหัสใหม่</button>
+    <button type="button" class="primary" id="pairClose">เสร็จ</button>
+  </div>
+  <div style="font-size:12px;color:#7a8799;margin-top:8px">สร้างรหัสใหม่ = iPad เครื่องเดิมจะใช้กับคอมเครื่องนี้ไม่ได้ ต้องสแกนใหม่</div>
+</dialog>
 <div id="paper">
   <div class="toolbar">
     <button class="ghost" id="back">← แก้ไขข้อมูล</button>
@@ -525,6 +544,59 @@ function showErr(m){ const e=$('#sendErr'); e.textContent=m; e.style.display=m?'
   }
   btn.onclick=()=>readCard(true);
   if(remembered) get('/status',2500).then(s=>{ btn.classList.add('live'); startPoll(); if(s.card) say('มีบัตรเสียบอยู่ในเครื่องอ่าน กดปุ่มด้านบนเพื่ออ่าน หรือถอดแล้วเสียบใหม่'); }).catch(()=>{});
+})();
+
+/* ---------- เซ็นชื่อที่ iPad (กรอกที่คอม → iPad ขึ้นช่องเซ็น → ลายเซ็นกลับมาที่ช่องลงชื่อ) ---------- */
+(()=>{
+  const KEY='opdSignStation', msg=$('#ipadMsg'), btn=$('#ipadSign');
+  const say=(h)=>{ msg.style.display=h?'block':'none'; msg.innerHTML=h||''; };
+  const station=()=>{ try{ return localStorage.getItem(KEY)||''; }catch(e){ return ''; } };
+  function newStation(){ const b=new Uint8Array(18); crypto.getRandomValues(b);
+    const k=btoa(String.fromCharCode(...b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,''); try{ localStorage.setItem(KEY,k); }catch(e){} return k; }
+  function openPair(){
+    const k=station()||newStation(), url=new URL('sign.html',location.href).href.split('#')[0]+'#k='+k;
+    const box=$('#pairQR'); box.innerHTML='';
+    if(window.QRCode) new QRCode(box,{text:url,width:240,height:240,correctLevel:QRCode.CorrectLevel.M}); else box.textContent=url;
+    $('#pairDlg').showModal();
+  }
+  $('#ipadPair').onclick=openPair;
+  $('#pairClose').onclick=()=>$('#pairDlg').close();
+  $('#pairNew').onclick=()=>{ if(confirm('สร้างรหัสใหม่? iPad ที่จับคู่ไว้จะต้องสแกนใหม่')){ newStation(); openPair(); } };
+
+  function applyStrokes(arr){
+    const r=cv.getBoundingClientRect(), W=r.width, H=r.height, pad=14;
+    const pts=arr.flat(); if(!pts.length) return;
+    const x0=Math.min(...pts.map(p=>p[0])), x1=Math.max(...pts.map(p=>p[0])), y0=Math.min(...pts.map(p=>p[1])), y1=Math.max(...pts.map(p=>p[1]));
+    const k=Math.min((W-2*pad)/Math.max(x1-x0,1e-3),(H-2*pad)/Math.max(y1-y0,1e-3));
+    const ox=(W-(x1-x0)*k)/2, oy=(H-(y1-y0)*k)/2;
+    strokes=arr.map(s=>s.map(p=>({x:ox+(p[0]-x0)*k,y:oy+(p[1]-y0)*k})));
+    redraw();
+  }
+  let job=null, timer=null;
+  async function cancel(){ clearInterval(timer); timer=null; if(job){ const j=job; job=null; try{ await SB.rpc('sign_cancel',{p_station:station(),p_id:j}); }catch(e){} } btn.disabled=false; }
+  btn.onclick=async()=>{
+    if(!SB){ say('ยังไม่ได้ตั้งค่าฐานข้อมูล'); return; }
+    const st=station(); if(!st){ openPair(); return; }
+    const o=Object.fromEntries(new FormData(form).entries());
+    if(!(o.fname||'').trim()){ say('กรอกชื่อ-นามสกุลก่อน แล้วค่อยกดให้เซ็นที่ iPad'); form.fname.focus(); return; }
+    await cancel();
+    btn.disabled=true; say('กำลังส่งไปที่ iPad...');
+    try{
+      const {data,error}=await SB.rpc('sign_request',{p_station:st,p_label:fullName(o).trim()}); if(error) throw error;
+      job=data; say('⏳ รอคนไข้เซ็นที่ iPad... <button type="button" class="ghost" id="ipadCancel" style="padding:4px 12px;margin-left:8px">ยกเลิก</button>');
+      $('#ipadCancel').onclick=async()=>{ await cancel(); say('ยกเลิกแล้ว'); };
+      const t0=Date.now();
+      timer=setInterval(async()=>{
+        if(!job) return;
+        if(Date.now()-t0>10*60*1000){ await cancel(); say('หมดเวลารอ (10 นาที) กดให้เซ็นที่ iPad ใหม่'); return; }
+        try{ const {data:r}=await SB.rpc('sign_result',{p_station:st,p_id:job});
+          if(r && r.status==='signed'){ job=null; clearInterval(timer); btn.disabled=false; applyStrokes(r.strokes); if(r.agree) $('#agree').checked=true;
+            say('✓ ได้รับลายเซ็นจาก iPad แล้ว ตรวจดูในช่องลงชื่อ แล้วกด "ตรวจสอบและสร้างแบบฟอร์ม"'); }
+          else if(r && (r.status==='gone'||r.status==='cancel')){ job=null; clearInterval(timer); btn.disabled=false; say('รายการถูกยกเลิก กดให้เซ็นที่ iPad ใหม่'); }
+        }catch(e){}
+      },1500);
+    }catch(e){ btn.disabled=false; say('ส่งไปที่ iPad ไม่สำเร็จ ตรวจสอบอินเทอร์เน็ต'); }
+  };
 })();
 </script>
 </body>
