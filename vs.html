@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>หน้า V/S — เวชระเบียนผู้ป่วยนอก</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js?v=202612241404"></script>
+<style>
+  :root{--navy:#0b2e59;--line:#d5dde8;--bg:#f3f6fa;--accent:#1d5fbf;--ok:#0f7a4a;--red:#b3261e}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:'Sarabun',Tahoma,sans-serif;background:var(--bg);color:#1b2430;font-size:15px}
+  header{background:var(--navy);color:#fff;padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  header h1{font-size:17px;margin:0;flex:1}
+  header .who{font-size:13px;opacity:.85}
+  header a,header .ghost{background:rgba(255,255,255,.15);color:#fff;padding:8px 14px;border-radius:7px;font-weight:600;text-decoration:none}
+  button,select,input{font:inherit}
+  button{border:0;border-radius:7px;padding:8px 14px;cursor:pointer;font-weight:600}
+  .primary{background:var(--accent);color:#fff}.ghost{background:#e7edf5;color:var(--navy)}.okb{background:var(--ok);color:#fff}.del{background:#fde8e6;color:var(--red)}
+  input,select{padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:#fff}
+  main{padding:14px 16px;max-width:1600px;margin:0 auto}
+  .msg{padding:10px 12px;border-radius:8px;margin:10px 0;display:none}
+  .msg.err{display:block;background:#fdeeee;color:#8c2a22;border:1px solid #f1c0bd}
+  .msg.info{display:block;background:#eef4fd;color:#1b3c70;border:1px solid #c7d6ef}
+  #login{max-width:380px;margin:60px auto;background:#fff;border:1px solid var(--line);border-radius:12px;padding:24px}
+  #login h2{margin:0 0 4px;color:var(--navy);font-size:20px}
+  #login label{display:block;font-weight:600;margin:12px 0 4px;font-size:14px}
+  #login input,#login button{width:100%}#login button{margin-top:16px;padding:11px}
+  .filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+  .filters input[type=search]{flex:1;min-width:220px}
+  .stats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .stat{background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-size:14px}
+  .stat b{font-size:18px;margin-left:4px}
+  .tablewrap{overflow:auto;max-height:calc(100vh - 220px);border-radius:10px;border:1px solid var(--line)}
+  table{width:100%;border-collapse:collapse;background:#fff}
+  th,td{padding:8px 9px;text-align:left;border-bottom:1px solid #edf1f6;white-space:nowrap}
+  th{background:#f0f4fa;font-size:13px;color:#43597a;position:sticky;top:0;z-index:1}
+  td.n,th.n{text-align:right}
+  tbody tr{cursor:pointer}tbody tr:hover{background:#f6f9ff}
+  td.name{white-space:normal;min-width:170px}
+  .mono{font-family:ui-monospace,Consolas,monospace;font-size:13.5px}
+  .hi{color:var(--red);font-weight:700}
+  .tag{font-size:12px;color:#5b6b80}
+  .empty{text-align:center;color:#7a8aa3;padding:30px}
+  .meta{font-size:12.5px;color:#7a8aa3}
+  #hist{position:fixed;inset:0;background:rgba(10,25,50,.55);display:none;z-index:20;overflow:auto}
+  #hist .box{background:#fff;max-width:1100px;margin:30px auto;border-radius:12px;padding:16px}
+  #hist h3{margin:0;color:var(--navy)}
+  @media print{ header,.filters,.noprint{display:none!important} .tablewrap{max-height:none;overflow:visible;border:0} body{background:#fff;font-size:12px} th,td{padding:4px 5px} }
+</style>
+</head>
+<body>
+<header>
+  <h1>🩺 หน้า V/S — สัญญาณชีพผู้รับบริการ</h1>
+  <span class="who" id="who"></span>
+  <a href="staff.html" id="back" style="display:none">← หน้าเจ้าหน้าที่</a>
+  <button class="ghost" id="logout" style="display:none">ออกจากระบบ</button>
+</header>
+<div id="cfgErr" class="msg" style="max-width:600px;margin:30px auto"></div>
+
+<div id="login" style="display:none">
+  <h2>เข้าสู่ระบบเจ้าหน้าที่</h2>
+  <div class="meta">ใช้บัญชีเดียวกับหน้าเจ้าหน้าที่</div>
+  <form id="lf">
+    <label>อีเมล</label><input type="email" id="email" autocomplete="username" required>
+    <label>รหัสผ่าน</label><input type="password" id="pw" autocomplete="current-password" required>
+    <button class="primary" type="submit" id="lbtn">เข้าสู่ระบบ</button>
+  </form>
+  <div class="msg" id="lmsg"></div>
+</div>
+
+<main id="app" style="display:none">
+  <div class="filters">
+    <input type="date" id="day">
+    <input type="search" id="q" placeholder="ค้นหา ชื่อ / เลขที่คำขอ / HN (ค้นทุกวัน)">
+    <button class="ghost" id="refresh">↻ รีเฟรช</button>
+    <button class="okb" id="export">⬇ Excel</button>
+    <button class="ghost" id="print">🖨 พิมพ์รายการ</button>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div class="msg" id="amsg"></div>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>เวลา</th><th>เลขที่คำขอ</th><th>HN</th><th>ยศ-ชื่อ-สกุล</th><th>เพศ/อายุ</th>
+        <th class="n">น้ำหนัก<br><span class="tag">กก.</span></th><th class="n">ส่วนสูง<br><span class="tag">ซม.</span></th><th class="n">BMI</th><th class="n">รอบเอว<br><span class="tag">ซม.</span></th>
+        <th class="n">BP<br><span class="tag">mmHg</span></th><th class="n">ชีพจร</th><th class="n">หายใจ</th><th class="n">T<br><span class="tag">°C</span></th><th class="n">SpO₂</th>
+        <th>ดื่มสุรา</th><th>สูบบุหรี่</th><th>หมายเหตุ</th><th>ผู้วัด</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <div class="meta" style="margin-top:6px">ค่าสีแดง = นอกเกณฑ์ (BP ≥140/90 หรือ &lt;90/60, ชีพจร &lt;60 หรือ &gt;100, หายใจ &lt;12 หรือ &gt;24, T ≥37.5, SpO₂ &lt;95, BMI ≥25 หรือ &lt;18.5, รอบเอว ชาย ≥90 หญิง ≥80) · บันทึก/แก้ V/S ได้ที่หน้าเจ้าหน้าที่ (เปิดคำขอ) · อัปเดตทุก 30 วินาที <span id="lastUpd"></span></div>
+</main>
+
+<div id="hist" class="noprint">
+  <div class="box">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <h3 id="hName"></h3><button class="ghost" id="hClose">✕ ปิด</button>
+    </div>
+    <div class="meta" id="hSub" style="margin:4px 0 10px"></div>
+    <div style="overflow:auto"><table><thead id="hHead"></thead><tbody id="hRows"></tbody></table></div>
+    <div class="msg" id="hMsg"></div>
+  </div>
+</div>
+
+<script>
+const CFG=window.APP_CONFIG||{}, $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tm=t=>new Date(t).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
+const dt=t=>new Date(t).toLocaleString('th-TH',{day:'numeric',month:'short',year:'2-digit',hour:'2-digit',minute:'2-digit'});
+function msg(el,text,kind){ el.className='msg'+(text?' '+(kind||'err'):''); el.textContent=text||''; }
+let sb=null, rows=[], timer=null;
+
+(async function init(){
+  if(!CFG.SUPABASE_URL||!window.supabase) return msg($('#cfgErr'),'ยังไม่ได้ตั้งค่า config.js');
+  sb=window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY);
+  $('#day').value=new Date(Date.now()+7*3600e3).toISOString().slice(0,10);
+  const {data:{session}}=await sb.auth.getSession();
+  session?enter(session):showLogin();
+  sb.auth.onAuthStateChange(ev=>{ if(ev==='SIGNED_OUT') showLogin(); });
+})();
+function showLogin(){ clearInterval(timer); $('#app').style.display='none'; $('#login').style.display='block'; $('#logout').style.display='none'; $('#back').style.display='none'; $('#who').textContent=''; }
+$('#lf').onsubmit=async e=>{
+  e.preventDefault(); $('#lbtn').disabled=true; msg($('#lmsg'),'');
+  const {data,error}=await sb.auth.signInWithPassword({email:$('#email').value.trim(),password:$('#pw').value});
+  $('#lbtn').disabled=false;
+  if(error) return msg($('#lmsg'),'เข้าสู่ระบบไม่สำเร็จ: อีเมลหรือรหัสผ่านไม่ถูกต้อง');
+  $('#pw').value=''; enter(data.session);
+};
+$('#logout').onclick=()=>sb.auth.signOut();
+async function enter(session){
+  const {data:ok}=await sb.rpc('is_staff');
+  if(!ok){ await sb.auth.signOut(); showLogin(); return msg($('#lmsg'),'บัญชีนี้ไม่มีสิทธิ์เข้าใช้งาน'); }
+  $('#login').style.display='none'; $('#app').style.display='block'; $('#logout').style.display=''; $('#back').style.display='';
+  let me={email:session.user.email}; try{ const {data}=await sb.rpc('my_profile'); if(data&&data[0]) me=data[0]; }catch(e){}
+  $('#who').textContent=[me.name,me.unit_name,me.email].filter(Boolean).join(' · ');
+  await load();
+  clearInterval(timer); timer=setInterval(()=>{ if($('#hist').style.display!=='block') load(); },30000);
+}
+
+/* ---------- เกณฑ์ ---------- */
+const bmi=(w,h)=>(w>0&&h>0)?w/((h/100)**2):null;
+function ageAt(dob,at){ const b=new Date(dob), n=new Date(at); if(isNaN(b)) return ''; let a=n.getFullYear()-b.getFullYear(); if(n.getMonth()<b.getMonth()||(n.getMonth()===b.getMonth()&&n.getDate()<b.getDate())) a--; return a; }
+const H=(bad,v)=>v==null||v===''?'':(bad?`<span class="hi">${esc(v)}</span>`:esc(v));
+function cells(v,sex){
+  const b=bmi(v.weight,v.height), bp=v.sbp!=null?`${v.sbp}/${v.dbp}`:'';
+  const waistHi=v.waist!=null&&(sex==='หญิง'?v.waist>=80:v.waist>=90);
+  return [H(false,v.weight),H(false,v.height),H(b&&(b>=25||b<18.5),b?b.toFixed(1):''),H(waistHi,v.waist),
+    H(v.sbp!=null&&(v.sbp>=140||v.dbp>=90||v.sbp<90||v.dbp<60),bp),H(v.pulse!=null&&(v.pulse>100||v.pulse<60),v.pulse),
+    H(v.rr!=null&&(v.rr>24||v.rr<12),v.rr),H(v.temp!=null&&v.temp>=37.5,v.temp),H(v.spo2!=null&&v.spo2<95,v.spo2)];
+}
+
+/* ---------- รายการ ---------- */
+const SEL='*, requests!inner(id,ref,fullname,hn,opd_no,sex:data->>sex,dob:data->>dob)';
+let qT=null; $('#q').oninput=()=>{ clearTimeout(qT); qT=setTimeout(load,350); };
+$('#day').onchange=load; $('#refresh').onclick=load; $('#print').onclick=()=>print();
+function dayRange(d){ const s=new Date(d+'T00:00:00+07:00'); return [s.toISOString(), new Date(+s+864e5).toISOString()]; }
+async function load(){
+  let q=sb.from('vitals').select(SEL).order('measured_at',{ascending:false}).limit(500);
+  const term=$('#q').value.trim().replace(/[,()*%\\]/g,' ').trim();
+  if(term) q=q.or(`fullname.ilike.*${term}*,ref.ilike.*${term}*,hn.ilike.*${term}*`,{referencedTable:'requests'});
+  else { const [a,b]=dayRange($('#day').value); q=q.gte('measured_at',a).lt('measured_at',b); }
+  const {data,error}=await q;
+  if(error){ if(/JWT|auth/i.test(error.message)) return showLogin(); return msg($('#amsg'),'โหลดข้อมูลไม่สำเร็จ: '+error.message); }
+  msg($('#amsg'),''); rows=data;
+  $('#rows').innerHTML=rows.length?rows.map((v,i)=>{ const r=v.requests||{};
+    return `<tr data-i="${i}"><td>${term?dt(v.measured_at):tm(v.measured_at)}</td><td class="mono"><b>${esc(r.ref)}</b></td><td class="mono">${esc(r.hn||'')}</td>
+      <td class="name">${esc(r.fullname)}</td><td>${esc(r.sex||'')} ${r.dob?ageAt(r.dob,v.measured_at)+' ปี':''}</td>
+      ${cells(v,r.sex).map(c=>`<td class="n">${c}</td>`).join('')}
+      <td>${esc(v.alcohol||'')}</td><td>${esc(v.smoking||'')}</td><td style="white-space:normal;min-width:120px">${esc(v.note||'')}</td><td>${esc(v.measured_by||'')}</td></tr>`; }).join('')
+    :`<tr><td colspan="18" class="empty">ยังไม่มีการบันทึก V/S${term?'':' ในวันนี้'}</td></tr>`;
+  const n=f=>rows.filter(f).length;
+  $('#stats').innerHTML=`<div class="stat">บันทึกทั้งหมด<b>${rows.length}</b></div>
+    <div class="stat">ความดันสูง (≥140/90)<b>${n(v=>v.sbp>=140||v.dbp>=90)}</b></div>
+    <div class="stat">BMI ≥25<b>${n(v=>{const b=bmi(v.weight,v.height);return b&&b>=25;})}</b></div>
+    <div class="stat">สูบบุหรี่<b>${n(v=>/^สูบ/.test(v.smoking||''))}</b></div>
+    <div class="stat">ดื่มสุรา<b>${n(v=>/^ดื่ม/.test(v.alcohol||''))}</b></div>`;
+  $('#lastUpd').textContent='· ล่าสุด '+new Date().toLocaleTimeString('th-TH');
+}
+
+/* ---------- ประวัติรายคน ---------- */
+let hReq=null;
+$('#rows').onclick=e=>{ const tr=e.target.closest('tr[data-i]'); if(tr) openHist(rows[+tr.dataset.i].requests); };
+$('#hClose').onclick=()=>$('#hist').style.display='none';
+async function openHist(r){
+  hReq=r; $('#hName').textContent=r.fullname; $('#hSub').textContent=`เลขที่คำขอ ${r.ref}${r.hn?' · HN '+r.hn:''}${r.opd_no?' · OPD '+r.opd_no:''}`; msg($('#hMsg'),'');
+  $('#hHead').innerHTML='<tr><th>วันเวลา</th><th class="n">น้ำหนัก</th><th class="n">ส่วนสูง</th><th class="n">BMI</th><th class="n">รอบเอว</th><th class="n">BP</th><th class="n">ชีพจร</th><th class="n">หายใจ</th><th class="n">T</th><th class="n">SpO₂</th><th>ดื่มสุรา</th><th>สูบบุหรี่</th><th>หมายเหตุ</th><th>ผู้วัด</th><th></th></tr>';
+  const {data,error}=await sb.from('vitals').select('*').eq('request_id',r.id).order('measured_at',{ascending:false});
+  if(error) return msg($('#hMsg'),error.message);
+  $('#hRows').innerHTML=data.map(v=>`<tr><td>${dt(v.measured_at)}</td>${cells(v,r.sex).map(c=>`<td class="n">${c}</td>`).join('')}<td>${esc(v.alcohol||'')}</td><td>${esc(v.smoking||'')}</td><td style="white-space:normal">${esc(v.note||'')}</td><td>${esc(v.measured_by||'')}${v.updated_by?`<br><span class="meta">แก้ไขโดย ${esc(v.updated_by)}</span>`:''}</td>
+    <td><button class="del" data-del="${v.id}">ลบ</button></td></tr>`).join('');
+  $('#hist').style.display='block';
+}
+$('#hRows').onclick=async e=>{
+  const id=e.target.dataset.del; if(!id) return;
+  if(!confirm('ลบการวัด V/S ครั้งนี้? ลบแล้วกู้คืนไม่ได้')) return;
+  const {error}=await sb.from('vitals').delete().eq('id',id);
+  if(error) return msg($('#hMsg'),'ลบไม่สำเร็จ: '+error.message);
+  await openHist(hReq); load();
+};
+
+/* ---------- Excel (CSV) ---------- */
+$('#export').onclick=()=>{
+  const head=['วันเวลาที่วัด','เลขที่คำขอ','HN','เลขที่ OPD','ยศ-ชื่อ-สกุล','เพศ','อายุ','น้ำหนัก(กก.)','ส่วนสูง(ซม.)','BMI','รอบเอว(ซม.)','ความดันตัวบน','ความดันตัวล่าง','ชีพจร','หายใจ','อุณหภูมิ','SpO2','ดื่มสุรา','สูบบุหรี่','หมายเหตุ','ผู้วัด'];
+  const q=s=>{ s=String(s??''); return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s; }, t=s=>s?'="'+s+'"':'';
+  const lines=[head.map(q).join(',')].concat(rows.map(v=>{ const r=v.requests||{}, b=bmi(v.weight,v.height);
+    return [dt(v.measured_at),r.ref,t(r.hn),t(r.opd_no),r.fullname,r.sex,r.dob?ageAt(r.dob,v.measured_at):'',v.weight,v.height,b?b.toFixed(1):'',v.waist,v.sbp,v.dbp,v.pulse,v.rr,v.temp,v.spo2,v.alcohol,v.smoking,v.note,v.measured_by].map(q).join(','); }));
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}));
+  a.download=`VS_${$('#q').value.trim()?'ค้นหา':$('#day').value}.csv`; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+};
+</script>
+</body>
+</html>

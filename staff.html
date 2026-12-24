@@ -6,11 +6,11 @@
 <meta name="robots" content="noindex,nofollow">
 <title>เจ้าหน้าที่ — คำขอมีเวชระเบียนผู้ป่วยนอก</title>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="form-sheet.css?v=202612241300">
+<link rel="stylesheet" href="form-sheet.css?v=202612241404">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
-<script src="config.js?v=202612241300"></script>
-<script src="form-sheet.js?v=202612241300"></script>
+<script src="config.js?v=202612241404"></script>
+<script src="form-sheet.js?v=202612241404"></script>
 <style>
   :root{--navy:#0b2e59;--line:#d5dde8;--bg:#f3f6fa;--accent:#1d5fbf;--err:#c0392b;--ok:#0f7a4a}
   *{box-sizing:border-box}
@@ -68,6 +68,14 @@
   .btnrow{display:flex;gap:8px;flex-wrap:wrap}
   .meta{font-size:12.5px;color:#7a8aa3}
 
+  .vs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px 8px}
+  .vs label{margin:4px 0 2px!important;font-size:12.5px!important}
+  .vs .w2{grid-column:span 2}.vs .w4{grid-column:1/-1}
+  .vs input,.vs select{padding:6px 8px}
+  .bp{display:flex;align-items:center;gap:4px}.bp input{min-width:0}
+  .vsHead{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .vsHead h3{margin:0}
+  .flag{color:#b3261e;font-weight:700}
   .egrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 10px}
   .egrid h4{grid-column:1/-1;margin:8px 0 0;color:var(--navy);font-size:14.5px;border-bottom:1px solid var(--line);padding-bottom:3px}
   .egrid label{display:block;font-size:12.5px;font-weight:600;color:#43597a;margin:0 0 2px}
@@ -89,6 +97,7 @@
 <header>
   <h1>คำขอมีเวชระเบียนผู้ป่วยนอก — เจ้าหน้าที่</h1>
   <span class="who" id="who"></span>
+  <a class="ghost" id="vsLink" href="vs.html" style="display:none;padding:8px 14px;border-radius:7px;font-weight:600;text-decoration:none;background:rgba(255,255,255,.15);color:#fff">🩺 หน้า V/S</a>
   <a class="ghost" id="tplLink" href="templates.html" style="display:none;padding:8px 14px;border-radius:7px;font-weight:600;text-decoration:none;background:rgba(255,255,255,.15);color:#fff">📄 จัดการแบบฟอร์ม</a>
   <button class="ghost" id="editName" style="display:none">✎ ผู้พิมพ์ / หน่วย</button>
   <button class="ghost" id="logout" style="display:none">ออกจากระบบ</button>
@@ -148,6 +157,30 @@
           <button class="primary" id="dSave">บันทึก</button>
           <span class="meta" id="dSaved"></span>
         </div>
+      </div>
+      <div class="card noprint" id="vsCard">
+        <div class="vsHead"><h3>🩺 V/S</h3><span class="meta">ไม่พิมพ์ลงแบบฟอร์ม</span></div>
+        <div class="vs">
+          <div><label>น้ำหนัก (กก.)</label><input id="vWeight" inputmode="decimal"></div>
+          <div><label>ส่วนสูง (ซม.)</label><input id="vHeight" inputmode="decimal"></div>
+          <div><label>BMI</label><input id="vBmi" readonly tabindex="-1" style="background:#f3f6fa"></div>
+          <div><label>รอบเอว (ซม.)</label><input id="vWaist" inputmode="decimal"></div>
+          <div class="w2"><label>ความดัน (mmHg)</label><div class="bp"><input id="vSbp" inputmode="numeric" placeholder="บน">/<input id="vDbp" inputmode="numeric" placeholder="ล่าง"></div></div>
+          <div><label>ชีพจร (/นาที)</label><input id="vPulse" inputmode="numeric"></div>
+          <div><label>หายใจ (/นาที)</label><input id="vRr" inputmode="numeric"></div>
+          <div><label>อุณหภูมิ (°C)</label><input id="vTemp" inputmode="decimal"></div>
+          <div><label>SpO₂ (%)</label><input id="vSpo2" inputmode="numeric"></div>
+          <div class="w2"><label>&nbsp;</label><div class="meta" id="vFlags"></div></div>
+          <div class="w2"><label>ดื่มสุรา</label><select id="vAlcohol"><option value=""></option><option>ไม่ดื่ม</option><option>ดื่มเป็นครั้งคราว</option><option>ดื่มประจำ</option><option>เคยดื่มแต่เลิกแล้ว</option></select></div>
+          <div class="w2"><label>สูบบุหรี่</label><select id="vSmoking"><option value=""></option><option>ไม่สูบ</option><option>สูบเป็นครั้งคราว</option><option>สูบประจำ</option><option>เคยสูบแต่เลิกแล้ว</option></select></div>
+          <div class="w4"><label>หมายเหตุ</label><input id="vNote" maxlength="500"></div>
+        </div>
+        <div class="btnrow" style="margin-top:10px;align-items:center">
+          <button class="primary" id="vSave">💾 บันทึก V/S</button>
+          <button class="ghost" id="vNew" title="เริ่มบันทึกการวัดครั้งใหม่ (เก็บครั้งเดิมไว้)">+ วัดครั้งใหม่</button>
+          <span class="meta" id="vMeta"></span>
+        </div>
+        <div class="msg" id="vMsg"></div>
       </div>
       <div class="card btnrow">
         <button class="ghost" id="dEdit">✎ แก้ไขข้อมูลคนไข้</button>
@@ -231,7 +264,7 @@ $('#nameSave').onclick=async()=>{
   ME.name=v; ME.unit_name=u; ME.snc=sn; showMe(); $('#nameDlg').style.display='none'; if(cur) drawSheet();
 };
 ['#myName','#myUnit','#mySnc'].forEach(s=>$(s).addEventListener('keydown',e=>{ if(e.key==='Enter') $('#nameSave').click(); }));
-function showLogin(){ clearInterval(timer); $('#editName').style.display='none'; $('#tplLink').style.display='none'; $('#app').style.display='none'; $('#login').style.display='block'; $('#logout').style.display='none'; $('#who').textContent=''; }
+function showLogin(){ clearInterval(timer); $('#editName').style.display='none'; $('#tplLink').style.display='none'; $('#vsLink').style.display='none'; $('#app').style.display='none'; $('#login').style.display='block'; $('#logout').style.display='none'; $('#who').textContent=''; }
 $('#lf').onsubmit=async e=>{
   e.preventDefault(); $('#lbtn').disabled=true; msg($('#lmsg'),'');
   const {data,error}=await sb.auth.signInWithPassword({email:$('#email').value.trim(),password:$('#pw').value});
@@ -247,7 +280,7 @@ async function enter(session){
   $('#login').style.display='none'; $('#app').style.display='block'; $('#logout').style.display='';
   ME={email:session.user.email,name:''};
   try{ const {data}=await sb.rpc('my_profile'); if(data&&data[0]) ME=data[0]; }catch(e){}
-  showMe(); $('#editName').style.display=''; $('#tplLink').style.display='';
+  showMe(); $('#editName').style.display=''; $('#tplLink').style.display=''; $('#vsLink').style.display='';
   if(!ME.name) openNameDlg(true);
   await load(true);
   clearInterval(timer); timer=setInterval(()=>{ if($('#detail').style.display!=='block') load(); },30000);
@@ -307,7 +340,7 @@ async function openDetail(id){
   $('#dHn').value=r.hn||''; $('#dOpd').value=r.opd_no||''; $('#dStatus').value=r.status; $('#dNote').value=r.note||''; $('#dSaved').textContent='';
   $('#dMeta').textContent=[r.updated_at?`แก้ไขล่าสุด ${dt(r.updated_at)} โดย ${r.updated_by||'-'}`:'', r.printed_at?`พิมพ์แล้ว ${r.print_count} ครั้ง ล่าสุด ${dt(r.printed_at)} โดย ${r.printed_by||'-'}`:'', (r.edit_log&&r.edit_log.length)?`แก้ข้อมูลคนไข้ ${r.edit_log.length} ครั้ง ล่าสุด ${dt(r.edit_log[r.edit_log.length-1].at)} โดย ${r.edit_log[r.edit_log.length-1].by||'-'} (${Object.keys(r.edit_log[r.edit_log.length-1].changes||{}).length} ช่อง)`:''].filter(Boolean).join(' · ');
   curTpl=await FormSheet.loadTemplate(sb,(r.data||{}).template_id);   // พิมพ์ด้วยแบบฟอร์มฉบับที่คนไข้กรอกตอนส่ง
-  drawSheet();
+  drawSheet(); loadVS();
   $('#detail').style.display='block'; $('#detail').scrollTop=0;
 }
 let curTpl=FormSheet.BUILTIN;
@@ -426,6 +459,52 @@ $('#export').onclick=async()=>{
   setTimeout(()=>URL.revokeObjectURL(a.href),2000);
 };
 window.addEventListener('resize',()=>{ if(cur) drawSheet(); });
+
+/* ---------- V/S (เก็บแยกในตาราง vitals ไม่พิมพ์ลงแบบฟอร์ม) ---------- */
+const VS_F={weight:'#vWeight',height:'#vHeight',waist:'#vWaist',sbp:'#vSbp',dbp:'#vDbp',pulse:'#vPulse',rr:'#vRr',temp:'#vTemp',spo2:'#vSpo2',alcohol:'#vAlcohol',smoking:'#vSmoking',note:'#vNote'};
+const VS_NUM=['weight','height','waist','sbp','dbp','pulse','rr','temp','spo2'];
+const VS_RANGE={weight:[0.5,400],height:[20,250],waist:[20,250],sbp:[40,300],dbp:[20,200],pulse:[20,250],rr:[4,80],temp:[30,45],spo2:[50,100]};
+const VS_NAME={weight:'น้ำหนัก',height:'ส่วนสูง',waist:'รอบเอว',sbp:'ความดันตัวบน',dbp:'ความดันตัวล่าง',pulse:'ชีพจร',rr:'การหายใจ',temp:'อุณหภูมิ',spo2:'SpO₂'};
+let vsCur=null;
+function vsBmi(w,h){ w=+w; h=+h; return (w>0&&h>0)?(w/((h/100)**2)):null; }
+function vsFlags(v){
+  const f=[], b=vsBmi(v.weight,v.height);
+  if(b) f.push('BMI '+(b<18.5?'ผอม':b<23?'ปกติ':b<25?'ท้วม':b<30?'อ้วน':'อ้วนมาก'));
+  if(+v.sbp>=140||+v.dbp>=90) f.push('<span class="flag">ความดันสูง</span>'); else if(v.sbp&&(+v.sbp<90||+v.dbp<60)) f.push('<span class="flag">ความดันต่ำ</span>');
+  if(v.pulse&&(+v.pulse>100||+v.pulse<60)) f.push('<span class="flag">ชีพจร'+(+v.pulse>100?'เร็ว':'ช้า')+'</span>');
+  if(v.temp&&+v.temp>=37.5) f.push('<span class="flag">มีไข้</span>');
+  if(v.spo2&&+v.spo2<95) f.push('<span class="flag">SpO₂ ต่ำ</span>');
+  return f.join(' · ');
+}
+function vsRead(){ const o={}; for(const [k,q] of Object.entries(VS_F)){ const v=$(q).value.trim(); o[k]=v===''?null:(VS_NUM.includes(k)?+v.replace(',','.'):v); } return o; }
+function vsShowCalc(){ const o=vsRead(), b=vsBmi(o.weight,o.height); $('#vBmi').value=b?b.toFixed(1):''; $('#vFlags').innerHTML=vsFlags(o); }
+Object.values(VS_F).forEach(q=>$(q).addEventListener('input',vsShowCalc));
+function vsFill(r){
+  vsCur=r||null;
+  for(const [k,q] of Object.entries(VS_F)) $(q).value=(r&&r[k]!=null)?r[k]:'';
+  vsShowCalc(); msg($('#vMsg'),'');
+  $('#vMeta').textContent=r?`วัดเมื่อ ${dt(r.measured_at)} โดย ${r.measured_by||'-'}${r.updated_at?` · แก้ไข ${dt(r.updated_at)} โดย ${r.updated_by||'-'}`:''}`:'ยังไม่มีการบันทึก V/S';
+  $('#vSave').textContent=r?'💾 บันทึกการแก้ไข V/S':'💾 บันทึก V/S';
+}
+async function loadVS(){
+  vsFill(null); $('#vMeta').textContent='กำลังโหลด...';
+  const {data,error}=await sb.from('vitals').select('*').eq('request_id',cur.id).order('measured_at',{ascending:false}).limit(1);
+  if(error){ $('#vMeta').textContent=''; return msg($('#vMsg'),'โหลด V/S ไม่สำเร็จ: '+error.message); }
+  vsFill(data[0]);
+}
+$('#vNew').onclick=()=>{ vsFill(null); $('#vMeta').textContent='บันทึกการวัดครั้งใหม่ (ครั้งก่อนยังเก็บไว้ที่หน้า V/S)'; $('#vWeight').focus(); };
+$('#vSave').onclick=async()=>{
+  const o=vsRead();
+  for(const k of VS_NUM){ if(o[k]==null) continue; const [a,b]=VS_RANGE[k];
+    if(isNaN(o[k])||o[k]<a||o[k]>b) return msg($('#vMsg'),`${VS_NAME[k]} ไม่ถูกต้อง (ต้องอยู่ระหว่าง ${a}–${b})`); }
+  if((o.sbp==null)!==(o.dbp==null)) return msg($('#vMsg'),'กรอกความดันให้ครบทั้งตัวบนและตัวล่าง');
+  if(!Object.values(o).some(v=>v!=null)) return msg($('#vMsg'),'ยังไม่ได้กรอกข้อมูล V/S');
+  $('#vSave').disabled=true;
+  const q=vsCur? sb.from('vitals').update(o).eq('id',vsCur.id).select().single() : sb.from('vitals').insert({...o,request_id:cur.id}).select().single();
+  const {data,error}=await q; $('#vSave').disabled=false;
+  if(error) return msg($('#vMsg'),'บันทึกไม่สำเร็จ: '+error.message);
+  vsFill(data); msg($('#vMsg'),'✓ บันทึก V/S แล้ว ดูรวมได้ที่หน้า V/S','info');
+};
 </script>
 </body>
 </html>
