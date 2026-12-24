@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="เซ็นชื่อ OPD">
 <title>เซ็นชื่อ — แบบขอมีเวชระเบียน</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=202612241257"></script>
+<script src="config.js?v=202612241258"></script>
 <style>
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;font-family:"Sarabun","Noto Sans Thai",system-ui,sans-serif;background:#eef2f7;color:#1b2a3d;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
@@ -102,12 +102,12 @@ function draw(){
 }
 const pt=e=>{ const r=cv.getBoundingClientRect(); return {x:e.clientX-r.left,y:e.clientY-r.top}; };
 cv.addEventListener('pointerdown',e=>{ if(!$('#agree').checked){ $('#err').textContent='กรุณาติ๊ก "ได้อ่านข้อความดังกล่าวแล้ว" ก่อนเซ็นชื่อ'; return; } $('#err').textContent=''; cv.setPointerCapture(e.pointerId); cur=[pt(e)]; strokes.push(cur); draw(); });
-cv.addEventListener('pointermove',e=>{ if(cur){ (e.getCoalescedEvents?e.getCoalescedEvents():[e]).forEach(ev=>cur.push(pt(ev))); draw(); } });
+cv.addEventListener('pointermove',e=>{ if(cur){ const ce=e.getCoalescedEvents?e.getCoalescedEvents():null; (ce&&ce.length?ce:[e]).forEach(ev=>cur.push(pt(ev))); draw(); } });
 ['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>cur=null));
 $('#undo').onclick=()=>{ strokes.pop(); draw(); };
 $('#clear').onclick=()=>{ strokes=[]; draw(); };
 $('#agree').onchange=()=>{ $('#pad').classList.toggle('lock',!$('#agree').checked); $('#err').textContent=''; draw(); };
-addEventListener('resize',()=>{ const old=cv.getBoundingClientRect().width; strokes=[]; size(); });
+addEventListener('resize',()=>{ strokes=[]; size(); });
 
 /* ----- รับงานจากเครื่องคอม ----- */
 let sess=null, busy=false;
