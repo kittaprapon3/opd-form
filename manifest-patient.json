@@ -5,8 +5,8 @@
  "start_url": "./index.html?app=patient",
  "scope": "./index.html",
  "display": "standalone",
- "background_color": "#fdeeee",
- "theme_color": "#c62828",
+ "background_color": "#ffffff",
+ "theme_color": "#1d5fbf",
  "lang": "th",
  "icons": [
   {
