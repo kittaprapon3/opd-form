@@ -6,11 +6,11 @@
 <meta name="robots" content="noindex,nofollow">
 <title>เจ้าหน้าที่ — คำขอมีเวชระเบียนผู้ป่วยนอก</title>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="form-sheet.css?v=202612241434">
+<link rel="stylesheet" href="form-sheet.css?v=202612271520">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
-<script src="config.js?v=202612241434"></script>
-<script src="form-sheet.js?v=202612241434"></script>
+<script src="config.js?v=202612271520"></script>
+<script src="form-sheet.js?v=202612271520"></script>
 <style>
   :root{--navy:#0b2e59;--line:#d5dde8;--bg:#f3f6fa;--accent:#1d5fbf;--err:#c0392b;--ok:#0f7a4a}
   *{box-sizing:border-box}
@@ -97,6 +97,7 @@
 <header>
   <h1>คำขอมีเวชระเบียนผู้ป่วยนอก — เจ้าหน้าที่</h1>
   <span class="who" id="who"></span>
+  <a class="ghost" id="deskLink" href="desk.html" style="padding:8px 14px;border-radius:7px;font-weight:600;text-decoration:none;background:#14a3a3;color:#fff">✨ หน้าทำงานใหม่</a>
   <a class="ghost" id="vsLink" href="vs.html" style="display:none;padding:8px 14px;border-radius:7px;font-weight:600;text-decoration:none;background:rgba(255,255,255,.15);color:#fff">🩺 หน้า V/S</a>
   <a class="ghost" id="tplLink" href="templates.html" style="display:none;padding:8px 14px;border-radius:7px;font-weight:600;text-decoration:none;background:rgba(255,255,255,.15);color:#fff">📄 จัดการแบบฟอร์ม</a>
   <button class="ghost" id="editName" style="display:none">✎ ผู้พิมพ์ / หน่วย</button>
@@ -282,6 +283,7 @@ async function enter(session){
   try{ const {data}=await sb.rpc('my_profile'); if(data&&data[0]) ME=data[0]; }catch(e){}
   showMe(); $('#editName').style.display=''; $('#tplLink').style.display=''; $('#vsLink').style.display='';
   if(!ME.name) openNameDlg(true);
+  try{ const oid=new URLSearchParams(location.search).get('open'); if(oid){ history.replaceState(null,'',location.pathname); setTimeout(()=>openDetail(oid),300); } }catch(e){}
   await load(true);
   clearInterval(timer); timer=setInterval(()=>{ if($('#detail').style.display!=='block') load(); },30000);
 }

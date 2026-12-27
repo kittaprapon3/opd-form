@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>งานเวชระเบียนวันนี้ — รพ.</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="form-sheet.css?v=202612271520">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+<script src="config.js?v=202612271520"></script>
+<script src="form-sheet.js?v=202612271520"></script>
+<style>
+  :root{--ac:#0f766e;--ink:#18212f;--mut:#667085;--line:#e7eaee;--bg:#f6f7f9;--red:#b42318}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{background:var(--bg);color:var(--ink);font-family:'IBM Plex Sans Thai',system-ui,sans-serif;font-size:14px}
+  button,input,select{font:inherit}
+  button{cursor:pointer}
+  input:focus,select:focus{outline:2px solid var(--ac);outline-offset:0}
+  button:focus-visible,a:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+  a{color:var(--ac)}
+  .hide{display:none!important}
+  .shell{display:flex;height:100vh}
+  nav.rail{width:64px;flex:none;background:#101828;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 0}
+  .logo{width:36px;height:36px;border-radius:9px;background:var(--ac);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;margin-bottom:10px}
+  .ri{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#98a2b3}
+  .ri.on{background:#1d2939;color:#fff}
+  .ri:hover{background:#1d2939}
+  header{height:64px;flex:none;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:16px;padding:0 24px}
+  .search{margin-left:auto;display:flex;align-items:center;gap:8px;border:1px solid #d0d5dd;border-radius:8px;padding:7px 10px;width:360px;color:var(--mut);background:#fff}
+  .search input{border:0;outline:0;flex:1;font-size:14px;color:var(--ink)}
+  kbd{font-size:11px;border:1px solid #d0d5dd;border-radius:4px;padding:0 5px;font-family:inherit;color:var(--mut)}
+  .av{width:32px;height:32px;border-radius:50%;background:#e6f4f1;color:var(--ac);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px}
+  .body{flex:1;display:flex;min-height:0}
+  main{flex:1;padding:18px 24px;display:flex;flex-direction:column;gap:14px;min-width:0;overflow:auto}
+  .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+  .stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+  .stat .n{font-size:26px;font-weight:700}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .tab{border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600;border:1px solid #d0d5dd;background:#fff;color:#344054}
+  .tab.on{background:#101828;border-color:#101828;color:#fff}
+  .tbl{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:auto}
+  table{width:100%;border-collapse:collapse}
+  th{background:#f9fafb;color:var(--mut);font-size:12px;text-align:left;font-weight:600;padding:10px 12px;position:sticky;top:0}
+  td{padding:10px 12px;border-top:1px solid #f0f2f5;white-space:nowrap}
+  tr.sel td{background:#f0fdf9}
+  tr:hover td{background:#fafbfc}
+  .nb{border:0;background:none;padding:0;text-align:left;color:inherit;cursor:pointer}
+  .nb b{font-weight:600}
+  .chip{font-size:12px;font-weight:600;border-radius:999px;padding:3px 9px}
+  .c-ready{background:#eef4ff;color:#3538cd}.c-wait{background:#fff7e6;color:#9a5b00}.c-done{background:#ecfdf3;color:#067647}.c-x{background:#f2f4f7;color:#475467}
+  .mono{font-family:ui-monospace,Consolas,monospace}
+  .red{color:var(--red);font-weight:600}
+  .meta{font-size:12px;color:var(--mut)}
+  aside.panel{width:440px;flex:none;background:#fff;border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+  .pscroll{flex:1;overflow:auto;padding:16px 20px;display:flex;flex-direction:column;gap:14px}
+  .vs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .vc{border-radius:8px;padding:7px 10px;background:#f9fafb}
+  .vc .l{font-size:11px;color:var(--mut)}.vc .v{font-size:17px;font-weight:700}
+  .vc.w{background:#fff7e6}.vc.r{background:#fef3f2}.vc.r .v{color:var(--red)}
+  .inp{display:block;width:100%;margin-top:3px;border:1px solid #d0d5dd;border-radius:8px;padding:9px 10px;font-size:16px;font-weight:600;color:var(--ink);background:#fff}
+  .tl{display:flex;gap:10px;font-size:13px;padding:4px 0}.tl i{width:8px;height:8px;border-radius:50%;margin-top:6px;flex:none}
+  .pfoot{padding:12px 20px;border-top:1px solid var(--line);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .btn{border:1px solid #d0d5dd;background:#fff;border-radius:8px;padding:9px 14px;font-weight:600;color:#344054}
+  .btn.p{border:0;background:var(--ac);color:#fff;font-weight:700}
+  .btn.p:disabled{background:#98a2b3}
+  .msg{font-size:13px;font-weight:600}
+  .login{max-width:380px;margin:80px auto;background:#fff;border:1px solid var(--line);border-radius:14px;padding:24px}
+  .login label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}
+  .login input{width:100%;border:1px solid #d0d5dd;border-radius:8px;padding:10px 12px;font-size:15px}
+  .sheetwrap{margin:4px 0 0;border:1px solid var(--line)}
+  dialog{border:0;border-radius:14px;padding:20px;max-width:420px}
+  dialog::backdrop{background:rgba(16,24,40,.5)}
+  #printArea{display:none}
+  @media print{
+    body>*:not(#printArea){display:none!important}
+    #printArea{display:block!important}
+    html,body{height:auto;background:#fff}
+  }
+</style>
+</head>
+<body>
+<div id="vLogin" class="hide">
+  <div class="login">
+    <div style="font-size:20px;font-weight:700">งานเวชระเบียน · รพ.</div>
+    <div class="meta">ใช้บัญชีเดียวกับหน้าเจ้าหน้าที่</div>
+    <form id="lf">
+      <label for="email">ชื่อผู้ใช้ หรือ อีเมล</label><input id="email" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+      <label for="pw">รหัสผ่าน</label><input id="pw" type="password" autocomplete="current-password" required>
+      <button class="btn p" style="width:100%;margin-top:16px;padding:11px" id="lbtn">เข้าสู่ระบบ</button>
+    </form>
+    <p class="msg red" id="lmsg"></p>
+  </div>
+</div>
+
+<div class="shell hide" id="app">
+  <nav class="rail" aria-label="เมนู">
+    <div class="logo">OPD</div>
+    <a class="ri on" href="desk.html" aria-label="งานวันนี้" title="งานวันนี้"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 14h4"/></svg></a>
+    <a class="ri" href="vs.html" aria-label="สรุป V/S" title="สรุป V/S"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg></a>
+    <a class="ri" href="staff.html" aria-label="หน้าเจ้าหน้าที่แบบเดิม / Excel" title="หน้าเจ้าหน้าที่แบบเดิม / Excel"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></a>
+    <a class="ri" href="templates.html" aria-label="ตั้งค่าแบบฟอร์ม" title="ตั้งค่าแบบฟอร์ม" style="margin-top:auto"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg></a>
+    <button class="ri" id="logout" aria-label="ออกจากระบบ" title="ออกจากระบบ" style="border:0;background:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg></button>
+  </nav>
+  <div style="flex:1;display:flex;flex-direction:column;min-width:0">
+    <header>
+      <div style="font-size:18px;font-weight:700">งานเวชระเบียน</div>
+      <input type="date" id="day" aria-label="วันที่" style="border:1px solid #d0d5dd;border-radius:8px;padding:5px 8px;font-size:13px;color:#344054">
+      <label class="search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+        <input id="q" type="search" placeholder="ค้นหาชื่อ เลขที่คำขอ HN (ค้นทุกวัน)" aria-label="ค้นหา"><kbd>/</kbd></label>
+      <div style="display:flex;align-items:center;gap:8px"><div class="av" id="av">--</div><div style="font-size:13px;line-height:1.3"><span id="meName">-</span><br><span class="meta" id="meUnit"></span></div>
+        <button class="btn" id="editMe" style="padding:5px 10px;font-size:12px">แก้</button></div>
+    </header>
+    <div class="body">
+      <main>
+        <div class="stats" id="stats"></div>
+        <div class="tabs" id="tabs" role="tablist"></div>
+        <div class="tbl"><table>
+          <thead><tr><th>คิว</th><th>ผู้ป่วย</th><th>ยื่นคำขอ</th><th>V/S</th><th>BP</th><th>HN</th><th>สถานะ</th></tr></thead>
+          <tbody id="rows"></tbody></table></div>
+        <div class="meta">คลิกชื่อเพื่อเปิด · <kbd>/</kbd> ค้นหา · <kbd>↑</kbd> <kbd>↓</kbd> เลื่อนรายการ · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> บันทึกและพิมพ์ · อัปเดตเองทุก 20 วินาที <span id="upd"></span></div>
+        <p class="msg red" id="amsg"></p>
+      </main>
+      <aside class="panel" aria-label="รายละเอียด">
+        <div id="pEmpty" style="flex:1;display:flex;align-items:center;justify-content:center;color:var(--mut);padding:30px;text-align:center">คลิกชื่อผู้ป่วยในตาราง<br>เพื่อทำเวชระเบียน</div>
+        <div id="pBody" class="hide" style="flex:1;display:flex;flex-direction:column;min-height:0">
+          <div style="padding:16px 20px;border-bottom:1px solid var(--line)">
+            <div class="meta" id="pRef"></div>
+            <div style="font-size:20px;font-weight:700;line-height:1.4" id="pName"></div>
+            <div style="font-size:13px;color:#475467" id="pSub"></div>
+            <div id="pAl" class="hide" style="margin-top:8px;background:#fef3f2;border:1px solid #fecdca;color:var(--red);border-radius:8px;padding:6px 10px;font-weight:600;font-size:13px"></div>
+          </div>
+          <div class="pscroll">
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px"><b>สัญญาณชีพ</b><span class="meta" id="vsBy"></span></div>
+              <div class="vs" id="vs"></div>
+              <div id="noVs" class="hide" style="background:#fff7e6;color:#9a5b00;border-radius:8px;padding:10px 12px;font-size:13px;font-weight:600">ยังรอเจ้าหน้าที่ข้างผู้ป่วยส่ง V/S · ทำเวชระเบียนก่อนได้</div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+              <label class="meta">HN<input class="inp mono" id="pHn" maxlength="30" placeholder="69-xxxxx"></label>
+              <label class="meta">เลขที่ OPD<input class="inp mono" id="pOpd" maxlength="30" placeholder="ถ้ามี"></label>
+            </div>
+            <div><b>ไทม์ไลน์</b><div id="tl" style="margin-top:6px"></div></div>
+            <div><div style="display:flex;justify-content:space-between;align-items:baseline"><b>ตัวอย่างแบบฟอร์ม</b><a href="#" id="openOld" class="meta" style="color:var(--ac)">ดู/แก้ข้อมูลทั้งหมด</a></div>
+              <div class="sheetwrap" id="dWrap"><div class="sheet"><img src="form-bg.png" style="position:absolute;inset:0;width:100%;height:100%" alt=""><div id="dSheet" style="position:absolute;inset:0"></div></div></div></div>
+          </div>
+          <div class="pfoot">
+            <span class="msg" id="pMsg" style="flex:1;min-width:120px"></span>
+            <button class="btn" id="pPdf">PDF</button>
+            <button class="btn" id="pSave">บันทึก</button>
+            <button class="btn p" id="pPrint">บันทึกและพิมพ์</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</div>
+
+<dialog id="meDlg">
+  <form method="dialog" id="meForm">
+    <b style="font-size:16px">ข้อมูลผู้พิมพ์</b>
+    <div class="meta" style="margin:4px 0 10px">ชื่อนี้พิมพ์ที่มุมล่างซ้ายของแบบฟอร์ม ชื่อหน่วยและ SNC พิมพ์ที่กรอบมุมขวาบน</div>
+    <label class="meta">ชื่อผู้พิมพ์ (ยศ ชื่อ สกุล)<input class="inp" id="mName" maxlength="80" required></label>
+    <label class="meta" style="display:block;margin-top:8px">ชื่อหน่วย<input class="inp" id="mUnit" maxlength="120"></label>
+    <label class="meta" style="display:block;margin-top:8px">SNC<input class="inp" id="mSnc" maxlength="40"></label>
+    <p class="msg red" id="mMsg"></p>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" value="cancel" formnovalidate>ยกเลิก</button><button class="btn p" id="mSave" value="default">บันทึก</button></div>
+  </form>
+</dialog>
+
+<div id="printArea"></div>
+<script>
+const $=s=>document.querySelector(s), CFG=window.APP_CONFIG||{};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tm=t=>t?new Date(t).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}):'';
+const dt=t=>new Date(t).toLocaleString('th-TH',{day:'numeric',month:'short',year:'2-digit',hour:'2-digit',minute:'2-digit'});
+function ageOf(dob){ const b=new Date(dob); if(isNaN(b)) return ''; const n=new Date(); let a=n.getFullYear()-b.getFullYear(); if(n<new Date(n.getFullYear(),b.getMonth(),b.getDate())) a--; return a; }
+const fmtCID=c=>{ const d=String(c||'').replace(/\D/g,''); return d.length===13?`${d[0]}-${d.slice(1,5)}-${d.slice(5,10)}-${d.slice(10,12)}-${d[12]}`:(c||''); };
+let sb=null, ME={}, rows=[], tab='all', selId=null, cur=null, curTpl=FormSheet.BUILTIN, curItems=[], timer=null, qT=null;
+
+(async function init(){
+  if(!CFG.SUPABASE_URL||!window.supabase){ document.body.innerHTML='<p style="padding:20px">ยังไม่ได้ตั้งค่า config.js</p>'; return; }
+  sb=window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY);
+  $('#day').value=new Date(Date.now()+7*3600e3).toISOString().slice(0,10);
+  const {data:{session}}=await sb.auth.getSession();
+  session?enter(session):showLogin();
+  sb.auth.onAuthStateChange(ev=>{ if(ev==='SIGNED_OUT') showLogin(); });
+})();
+function showLogin(){ clearInterval(timer); $('#app').classList.add('hide'); $('#vLogin').classList.remove('hide'); }
+$('#lf').onsubmit=async e=>{
+  e.preventDefault(); $('#lbtn').disabled=true; $('#lmsg').textContent='';
+  const u=$('#email').value.trim().toLowerCase();
+  const {data,error}=await sb.auth.signInWithPassword({email:u.includes('@')?u:u+'@opd.local',password:$('#pw').value});
+  $('#lbtn').disabled=false;
+  if(error) return $('#lmsg').textContent='ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง';
+  $('#pw').value=''; enter(data.session);
+};
+$('#logout').onclick=()=>{ if(confirm('ออกจากระบบ?')) sb.auth.signOut(); };
+async function enter(session){
+  const {data:ok}=await sb.rpc('is_staff');
+  if(!ok){ await sb.auth.signOut(); showLogin(); return $('#lmsg').textContent='บัญชีนี้ยังไม่ได้รับสิทธิ์เจ้าหน้าที่'; }
+  ME={email:session.user.email}; try{ const {data}=await sb.rpc('my_profile'); if(data&&data[0]) ME=data[0]; }catch(e){}
+  showMe(); $('#vLogin').classList.add('hide'); $('#app').classList.remove('hide');
+  if(!ME.name) openMe(true);
+  await load();
+  clearInterval(timer); timer=setInterval(()=>{ if(!document.hidden) load(true); },20000);
+}
+function showMe(){ $('#meName').textContent=ME.name||ME.email||'-'; $('#meUnit').textContent=ME.unit_name||'ยังไม่ได้ตั้งชื่อหน่วย'; $('#av').textContent=(ME.name||ME.email||'?').replace(/^[^ ]*\s*/,'').slice(0,2)||'?'; }
+function openMe(first){ $('#mName').value=ME.name||''; $('#mUnit').value=ME.unit_name||''; $('#mSnc').value=ME.snc||''; $('#mMsg').textContent=first?'กรุณาตั้งชื่อผู้พิมพ์ก่อนพิมพ์แบบฟอร์ม':''; $('#meDlg').showModal(); }
+$('#editMe').onclick=()=>openMe(false);
+$('#mSave').onclick=async e=>{ e.preventDefault(); const n=$('#mName').value.trim(); if(!n) return $('#mMsg').textContent='กรุณาใส่ชื่อ';
+  const {error}=await sb.rpc('set_my_profile',{p_name:n,p_unit:$('#mUnit').value.trim(),p_snc:$('#mSnc').value.trim()});
+  if(error) return $('#mMsg').textContent='บันทึกไม่สำเร็จ: '+error.message;
+  ME.name=n; ME.unit_name=$('#mUnit').value.trim(); ME.snc=$('#mSnc').value.trim(); showMe(); $('#meDlg').close(); if(cur) drawSheet(); };
+
+/* ---------- ตาราง ---------- */
+const stage=r=>r.status==='ยกเลิก'?'x':r.printed_at?'done':(r.vitals||[]).length?'ready':'wait';
+const latest=r=>(r.vitals||[]).slice().sort((a,b)=>b.measured_at.localeCompare(a.measured_at))[0];
+const hiBP=v=>v&&(v.sbp>=140||v.dbp>=90);
+function dayRange(d){ const s=new Date(d+'T00:00:00+07:00'); return [s.toISOString(),new Date(+s+864e5).toISOString()]; }
+async function load(quiet){
+  const term=$('#q').value.trim().replace(/[,()*%\\]/g,' ').trim();
+  let q=sb.from('requests').select('id,ref,created_at,fullname,hn,opd_no,status,printed_at,printed_by,print_count,sex:data->>sex,dob:data->>dob,allergy:data->>allergy,drug:data->>drug,vitals(*)')
+    .order('created_at',{ascending:true}).limit(300);
+  if(term) q=q.or(`fullname.ilike.*${term}*,ref.ilike.*${term}*,hn.ilike.*${term}*,opd_no.ilike.*${term}*`);
+  else { const [a,b]=dayRange($('#day').value); q=q.gte('created_at',a).lt('created_at',b); }
+  const {data,error}=await q;
+  if(error){ if(/JWT|auth/i.test(error.message)) return showLogin(); return $('#amsg').textContent='โหลดข้อมูลไม่สำเร็จ: '+error.message; }
+  $('#amsg').textContent=''; rows=data; render();
+  $('#upd').textContent='· ล่าสุด '+new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
+  if(selId&&quiet&&cur){ const r=rows.find(x=>x.id===selId); if(r&&(r.vitals||[]).length!==(cur._vn||0)) openDetail(selId,true); }
+}
+function render(){
+  const act=rows.filter(r=>stage(r)!=='x'), n=k=>act.filter(r=>stage(r)===k).length;
+  $('#stats').innerHTML=[['คำขอ',act.length,'var(--ink)'],['V/S ครบ รอทำ',n('ready'),'#3538cd'],['รอ V/S',n('wait'),'#9a5b00'],['ความดันสูง',act.filter(r=>hiBP(latest(r))).length,'var(--red)']]
+    .map(([l,v,c])=>`<div class="stat"><div class="meta">${l}</div><div class="n" style="color:${c}">${v}</div></div>`).join('');
+  const T=[['all','ทั้งหมด',act.length],['ready','V/S ครบ รอทำ',n('ready')],['wait','รอ V/S',n('wait')],['done','เสร็จแล้ว',n('done')]];
+  $('#tabs').innerHTML=T.map(([k,l,c])=>`<button class="tab ${tab===k?'on':''}" role="tab" aria-selected="${tab===k}" data-t="${k}">${l} <span style="opacity:.8">${c}</span></button>`).join('');
+  const list=rows.filter(r=>tab==='all'?stage(r)!=='x':stage(r)===tab);
+  const CH={ready:['รอทำเวชระเบียน','c-ready'],wait:['รอ V/S','c-wait'],done:['เสร็จแล้ว','c-done'],x:['ยกเลิก','c-x']};
+  $('#rows').innerHTML=list.length?list.map(r=>{ const v=latest(r), st=stage(r);
+    return `<tr data-id="${r.id}" class="${r.id===selId?'sel':''}"><td class="mono"><b>${esc((r.ref||'').split('-').pop())}</b></td>
+      <td><button class="nb" data-id="${r.id}"><b>${esc(r.fullname)}</b><br><span class="meta ${r.allergy==='แพ้'?'red':''}">${r.allergy==='แพ้'?'แพ้ยา':esc((r.sex||'')+' '+(r.dob?ageOf(r.dob)+' ปี':''))}</span></button></td>
+      <td>${tm(r.created_at)}</td><td>${v?'ครบ · '+tm(v.measured_at):'—'}</td>
+      <td class="${hiBP(v)?'red':''}">${v&&v.sbp!=null?v.sbp+'/'+v.dbp:'—'}</td><td class="mono">${esc(r.hn||'—')}</td>
+      <td><span class="chip ${CH[st][1]}">${CH[st][0]}</span></td></tr>`; }).join('')
+    :`<tr><td colspan="7" style="text-align:center;color:var(--mut);padding:26px">ไม่มีรายการ</td></tr>`;
+}
+$('#tabs').onclick=e=>{ const b=e.target.closest('[data-t]'); if(b){ tab=b.dataset.t; render(); } };
+$('#rows').onclick=e=>{ const b=e.target.closest('[data-id]'); if(b) openDetail(b.dataset.id); };
+$('#q').oninput=()=>{ clearTimeout(qT); qT=setTimeout(()=>load(),350); };
+$('#day').onchange=()=>load();
+document.addEventListener('keydown',e=>{
+  const typing=/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
+  if(e.key==='/'&&!typing){ e.preventDefault(); $('#q').focus(); return; }
+  if((e.ctrlKey||e.metaKey)&&e.key==='Enter'&&cur){ e.preventDefault(); $('#pPrint').click(); return; }
+  if((e.key==='ArrowDown'||e.key==='ArrowUp')&&!typing){
+    const ids=[...document.querySelectorAll('#rows tr[data-id]')].map(t=>t.dataset.id); if(!ids.length) return;
+    e.preventDefault(); let i=ids.indexOf(selId); i=e.key==='ArrowDown'?Math.min(ids.length-1,i+1):Math.max(0,i-1); openDetail(ids[i<0?0:i]); }
+});
+
+/* ---------- แผงรายละเอียด ---------- */
+async function openDetail(id,keepInputs){
+  const {data:r,error}=await sb.from('requests').select('*, vitals(*)').eq('id',id).single();
+  if(error) return $('#amsg').textContent='เปิดข้อมูลไม่สำเร็จ: '+error.message;
+  const keep=keepInputs&&cur&&cur.id===id?{hn:$('#pHn').value,opd:$('#pOpd').value}:null;
+  cur=r; cur._vn=(r.vitals||[]).length; selId=id; render();
+  const d=r.data||{};
+  $('#pEmpty').classList.add('hide'); $('#pBody').classList.remove('hide');
+  $('#pRef').textContent=`คำขอ ${r.ref} · ยื่น ${dt(r.created_at)}`;
+  $('#pName').textContent=r.fullname;
+  $('#pSub').textContent=[d.sex,d.age?d.age+' ปี':(d.dob?ageOf(d.dob)+' ปี':''),fmtCID(r.cid),r.phone].filter(Boolean).join(' · ');
+  $('#pAl').classList.toggle('hide',d.allergy!=='แพ้'); $('#pAl').textContent=`แพ้ยา: ${d.drug||'-'}${d.reaction?' ('+d.reaction+')':''}`;
+  const v=latest(r);
+  $('#noVs').classList.toggle('hide',!!v); $('#vs').classList.toggle('hide',!v);
+  $('#vsBy').textContent=v?`วัดโดย ${v.measured_by||'-'} · ${tm(v.measured_at)}`:'';
+  if(v){ const b=v.weight&&v.height?v.weight/((v.height/100)**2):0, hi=hiBP(v), lo=v.sbp!=null&&(v.sbp<90||v.dbp<60);
+    const c=(l,val,cls)=>`<div class="vc ${cls||''}"><div class="l">${l}</div><div class="v">${val==null||val===''?'—':esc(val)}</div></div>`;
+    $('#vs').innerHTML=[c('น้ำหนัก กก.',v.weight),c('ส่วนสูง ซม.',v.height),c('BMI',b?b.toFixed(1):'',b>=25||(b&&b<18.5)?'w':''),c('ความดัน',v.sbp!=null?v.sbp+'/'+v.dbp:'',hi||lo?'r':''),
+      c('ชีพจร',v.pulse,v.pulse&&(v.pulse>100||v.pulse<60)?'r':''),c('หายใจ',v.rr),c('อุณหภูมิ',v.temp,v.temp>=37.5?'r':''),c('SpO₂',v.spo2,v.spo2&&v.spo2<95?'r':''),c('รอบเอว',v.waist),
+      c('ดื่มสุรา',v.alcohol),c('สูบบุหรี่',v.smoking),c('หมายเหตุ',v.note)].join(''); }
+  $('#pHn').value=keep?keep.hn:(r.hn||''); $('#pOpd').value=keep?keep.opd:(r.opd_no||'');
+  const ev=[[r.created_at,'ผู้ป่วยยื่นคำขอและเซ็นชื่อ','#98a2b3']];
+  (r.vitals||[]).forEach(x=>ev.push([x.measured_at,'ส่ง V/S โดย '+(x.measured_by||'-'),'#0f766e']));
+  if(r.updated_at&&r.hn) ev.push([r.updated_at,'บันทึก HN '+r.hn+' โดย '+(r.updated_by||'-'),'#3538cd']);
+  if(r.printed_at) ev.push([r.printed_at,`พิมพ์แบบฟอร์ม (${r.print_count||1} ครั้ง) โดย ${r.printed_by||'-'}`,'#067647']);
+  ev.sort((a,b)=>String(a[0]).localeCompare(String(b[0])));
+  $('#tl').innerHTML=ev.map(([t,x,c])=>`<div class="tl"><i style="background:${c}"></i><span style="flex:1;color:#344054">${esc(x)}</span><span class="meta">${tm(t)}</span></div>`).join('');
+  curTpl=await FormSheet.loadTemplate(sb,d.template_id);
+  drawSheet(); hint();
+}
+function drawSheet(){
+  if(!cur) return;
+  const d={...(cur.data||{}),cid:cur.cid,hn:$('#pHn').value.trim(),opd:$('#pOpd').value.trim(),snc:ME.snc||''};
+  curItems=FormSheet.layout(d,new Date(cur.created_at),ME.unit_name||CFG.UNIT_NAME||'',curTpl);
+  FormSheet.mount($('#dWrap .sheet'),curTpl);
+  const pt=new Date().toLocaleString('th-TH',{day:'numeric',month:'short',year:'2-digit',hour:'2-digit',minute:'2-digit'});
+  const fy=curTpl.h-56, fx2=Math.min(285,curTpl.w*.48);
+  curItems.push({k:'f',x1:40,x2:fx2,top:fy,fs:9.5,val:`ผู้พิมพ์: ${ME.name||'-'}`});
+  curItems.push({k:'f',x1:40,x2:fx2,top:fy+13,fs:9.5,val:`พิมพ์เมื่อ: ${pt}`});
+  $('#dSheet').innerHTML=FormSheet.html(curItems);
+  FormSheet.fit($('#dWrap'),$('#dWrap .sheet'),398);
+}
+function hint(){
+  if(!cur) return; const hn=$('#pHn').value.trim(), v=latest(cur);
+  const [t,c]=cur.printed_at?[`พิมพ์แล้ว ${cur.print_count||1} ครั้ง`,'#067647']:!hn?['ใส่ HN ก่อนพิมพ์','var(--mut)']:hiBP(v)?['ความดันสูง · แจ้งแพทย์','var(--red)']:['พร้อมพิมพ์','#067647'];
+  $('#pMsg').textContent=t; $('#pMsg').style.color=c;
+  $('#pPrint').disabled=!hn; $('#pPrint').textContent=cur.printed_at?'บันทึกและพิมพ์ซ้ำ':'บันทึกและพิมพ์';
+}
+$('#pHn').oninput=()=>{ drawSheet(); hint(); }; $('#pOpd').oninput=drawSheet;
+async function save(){
+  const hn=$('#pHn').value.trim()||null, opd=$('#pOpd').value.trim()||null;
+  if(hn===(cur.hn||null)&&opd===(cur.opd_no||null)) return true;
+  const upd={hn,opd_no:opd}; if(hn&&cur.status==='รอดำเนินการ') upd.status='ออก HN แล้ว';
+  const {error}=await sb.from('requests').update(upd).eq('id',cur.id);
+  if(error){ $('#pMsg').textContent='บันทึกไม่สำเร็จ: '+error.message; $('#pMsg').style.color='var(--red)'; return false; }
+  Object.assign(cur,upd); return true;
+}
+$('#pSave').onclick=async()=>{ if(await save()){ $('#pMsg').textContent='บันทึกแล้ว ✓'; $('#pMsg').style.color='#067647'; load(true); } };
+$('#pPrint').onclick=async()=>{
+  if(!$('#pHn').value.trim()) return;
+  if(!ME.name) return openMe(true);
+  if(!(await save())) return;
+  drawSheet();
+  const pa=$('#printArea');
+  pa.innerHTML=`<div class="sheetwrap"><div class="sheet"><img alt="" style="position:absolute;inset:0;width:100%;height:100%"><div style="position:absolute;inset:0">${FormSheet.html(curItems)}</div></div></div>`;
+  const img=pa.querySelector('img'); FormSheet.mount(pa.querySelector('.sheet'),curTpl);
+  await new Promise(ok=>{ if(img.complete&&img.naturalWidth) return ok(); img.onload=ok; img.onerror=ok; if(!img.src) img.src=curTpl.bg; });
+  try{ await document.fonts.ready; }catch(e){}
+  try{ await sb.rpc('mark_printed',{p_id:cur.id}); }catch(e){}
+  window.print(); openDetail(cur.id); load(true);
+};
+$('#pPdf').onclick=async()=>{
+  if(!ME.name) return openMe(true);
+  drawSheet();
+  try{ (await FormSheet.pdf(curItems,null,curTpl)).save(`${cur.ref}_${(cur.fullname||'').replace(/[\\/:*?"<>|\s]+/g,'_')}.pdf`); try{ await sb.rpc('mark_printed',{p_id:cur.id}); }catch(e){} load(true); }
+  catch(e){ $('#pMsg').textContent='สร้าง PDF ไม่สำเร็จ'; }
+};
+$('#openOld').onclick=e=>{ e.preventDefault(); if(cur) location.href='staff.html?open='+encodeURIComponent(cur.id); };
+</script>
+</body>
+</html>

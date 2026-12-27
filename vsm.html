@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="วัด V/S">
+<meta name="theme-color" content="#0f766e">
+<title>วัด V/S — เจ้าหน้าที่ข้างผู้ป่วย</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js?v=202612271520"></script>
+<style>
+  :root{--ac:#0f766e;--ink:#18212f;--mut:#667085;--line:#e7eaee;--bg:#f6f7f9;--red:#b42318}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'IBM Plex Sans Thai',system-ui,sans-serif;font-size:15px}
+  button,input{font:inherit}
+  button{cursor:pointer}
+  input:focus{outline:2px solid var(--ac);outline-offset:0}
+  button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+  .app{max-width:520px;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:var(--bg)}
+  .top{background:#fff;padding:16px 16px 10px;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+  .sub{font-size:12px;color:var(--mut)}
+  .h1{font-size:22px;font-weight:700;line-height:1.4}
+  .av{width:36px;height:36px;border-radius:50%;background:#e6f4f1;color:var(--ac);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;border:0}
+  .search{display:flex;align-items:center;gap:8px;background:#f1f3f6;border-radius:10px;padding:9px 12px;margin-top:10px;color:var(--mut)}
+  .search input{border:0;background:none;outline:0;flex:1;font-size:15px;color:var(--ink)}
+  .seg{display:grid;grid-template-columns:1fr 1fr;background:#f1f3f6;border-radius:10px;padding:3px;margin-top:10px}
+  .seg button{border:0;border-radius:8px;padding:8px;font-size:14px;font-weight:600;background:transparent;color:var(--mut)}
+  .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(16,24,40,.12)}
+  .list{padding:12px;display:flex;flex-direction:column;gap:8px;flex:1}
+  .card{width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;gap:12px;align-items:center;color:var(--ink)}
+  .q{width:44px;height:44px;flex:none;border-radius:10px;background:#f1f3f6;display:flex;align-items:center;justify-content:center;font-weight:700;color:#344054;font-size:13px;text-align:center;line-height:1.1}
+  .nm{font-weight:600;display:block}
+  .mt{font-size:13px;color:var(--mut);display:block}
+  .chip{font-size:12px;font-weight:600;border-radius:999px;padding:3px 8px;flex:none}
+  .wait{background:#fff7e6;color:#9a5b00}.sent{background:#ecfdf3;color:#067647}
+  .al{font-size:12px;font-weight:600;color:var(--red);background:#fef3f2;border-radius:6px;padding:2px 6px;flex:none}
+  .empty{text-align:center;color:var(--mut);padding:40px 10px}
+  .bar{background:#fff;padding:10px 12px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
+  .back{width:42px;height:42px;border:0;border-radius:10px;background:#f1f3f6;display:flex;align-items:center;justify-content:center}
+  .box{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .fl{font-size:12px;color:var(--mut)}
+  .fi{display:flex;align-items:center;border:1px solid #d0d5dd;border-radius:10px;margin-top:3px;background:#fff;padding-right:10px}
+  .fi input{border:0;outline:0;min-width:0;flex:1;padding:10px;font-size:18px;font-weight:600;background:none;border-radius:10px;color:var(--ink)}
+  .fi span{font-size:12px;color:#98a2b3}
+  .fi.bad{border-color:#fda29b}.fi.bad input{color:var(--red)}
+  .pills{display:flex;gap:6px;flex-wrap:wrap}
+  .pill{border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600;border:1px solid #d0d5dd;background:#fff;color:#344054}
+  .pill.on{background:var(--ac);border-color:var(--ac);color:#fff}
+  .flag{font-size:12px;font-weight:600;border-radius:999px;padding:4px 10px;background:#f1f3f6;color:#344054}
+  .flag.w{background:#fff7e6;color:#9a5b00}.flag.r{background:#fef3f2;color:var(--red)}
+  .foot{background:#fff;border-top:1px solid var(--line);padding:12px 14px calc(14px + env(safe-area-inset-bottom));position:sticky;bottom:0}
+  .main{width:100%;height:50px;border:0;border-radius:12px;background:var(--ac);color:#fff;font-size:16px;font-weight:700}
+  .main:disabled{background:#98a2b3}
+  .err{color:var(--red);font-size:14px;margin:8px 0 0;min-height:1px}
+  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));width:calc(100% - 28px);max-width:492px;background:#18212f;color:#fff;border-radius:12px;padding:12px 14px;display:none;align-items:center;gap:10px;font-size:14px;z-index:20}
+  .toast button{border:0;background:none;color:#5eead4;font-weight:700}
+  .login{max-width:380px;margin:60px auto;background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px}
+  .login label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}
+  .login input{width:100%;border:1px solid #d0d5dd;border-radius:10px;padding:11px 12px;font-size:16px}
+  .hide{display:none!important}
+</style>
+</head>
+<body>
+<div class="app">
+
+<div id="vLogin" class="hide" style="padding:0 16px">
+  <div class="login">
+    <div class="h1">วัด V/S</div>
+    <div class="sub">เจ้าหน้าที่ข้างผู้ป่วย · ใช้บัญชีเดียวกับหน้าเจ้าหน้าที่</div>
+    <form id="lf">
+      <label for="email">ชื่อผู้ใช้ หรือ อีเมล</label><input id="email" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+      <label for="pw">รหัสผ่าน</label><input id="pw" type="password" autocomplete="current-password" required>
+      <button class="main" style="margin-top:18px" id="lbtn">เข้าสู่ระบบ</button>
+    </form>
+    <p class="err" id="lmsg"></p>
+  </div>
+</div>
+
+<div id="vList" class="hide" style="display:flex;flex-direction:column;flex:1">
+  <div class="top">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+      <div><div class="sub" id="who">วัด V/S</div><div class="h1">ผู้ป่วยวันนี้</div></div>
+      <button class="av" id="me" aria-label="บัญชีผู้ใช้ / ออกจากระบบ">--</button>
+    </div>
+    <label class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <input id="q" type="search" placeholder="ค้นหาชื่อ / เลขที่คำขอ (ค้นทุกวัน)" aria-label="ค้นหา"></label>
+    <div class="seg" role="tablist"><button id="tTodo" class="on" role="tab">รอวัด</button><button id="tSent" role="tab">ส่งแล้ว</button></div>
+  </div>
+  <div class="list" id="rows"></div>
+  <p class="sub" style="text-align:center;padding:0 0 16px" id="upd"></p>
+</div>
+
+<div id="vForm" class="hide" style="display:flex;flex-direction:column;flex:1">
+  <div class="bar">
+    <button class="back" id="back" aria-label="ย้อนกลับ"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#18212f" stroke-width="2.2" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+    <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:16px;line-height:1.4" id="fName"></div><div class="sub" id="fSub"></div></div>
+  </div>
+  <div style="flex:1;padding:12px 14px;display:flex;flex-direction:column;gap:10px">
+    <div id="fAl" class="hide" style="background:#fef3f2;border:1px solid #fecdca;color:var(--red);border-radius:10px;padding:8px 12px;font-size:14px;font-weight:600"></div>
+    <div class="box grid" id="fields"></div>
+    <div class="box" style="display:flex;flex-direction:column;gap:10px">
+      <div><div class="fl" style="margin-bottom:5px">ดื่มสุรา</div><div class="pills" id="pAlc"></div></div>
+      <div><div class="fl" style="margin-bottom:5px">สูบบุหรี่</div><div class="pills" id="pSmk"></div></div>
+      <label class="fl">หมายเหตุ<div class="fi"><input id="fNote" maxlength="500" style="font-size:15px;font-weight:400"></div></label>
+    </div>
+    <div class="pills" id="flags"></div>
+    <div class="sub" id="fMeta"></div>
+  </div>
+  <div class="foot"><p class="err" id="fErr"></p><button class="main" id="send">ส่งให้ รพ.</button></div>
+</div>
+</div>
+<div class="toast" id="toast" role="status"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5eead4" stroke-width="2.6" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span id="tText" style="flex:1"></span><button id="undo">เลิกทำ</button></div>
+
+<script>
+const $=s=>document.querySelector(s), CFG=window.APP_CONFIG||{};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tm=t=>new Date(t).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
+const dt=t=>new Date(t).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const show=id=>['vLogin','vList','vForm'].forEach(v=>$('#'+v).classList.toggle('hide',v!==id));
+const F=[['weight','น้ำหนัก','กก.',.5,400],['height','ส่วนสูง','ซม.',20,250],['sbp','ความดัน บน','mmHg',40,300],['dbp','ความดัน ล่าง','mmHg',20,200],['pulse','ชีพจร','/นาที',20,250],['rr','หายใจ','/นาที',4,80],['temp','อุณหภูมิ','°C',30,45],['spo2','SpO₂','%',50,100],['waist','รอบเอว','ซม.',20,250]];
+const ALC=[['ไม่ดื่ม','ไม่ดื่ม'],['ดื่มเป็นครั้งคราว','ดื่มบ้าง'],['ดื่มประจำ','ดื่มประจำ'],['เคยดื่มแต่เลิกแล้ว','เลิกแล้ว']];
+const SMK=[['ไม่สูบ','ไม่สูบ'],['สูบเป็นครั้งคราว','สูบบ้าง'],['สูบประจำ','สูบประจำ'],['เคยสูบแต่เลิกแล้ว','เลิกแล้ว']];
+let sb=null, rows=[], tab='todo', cur=null, curV=null, alc='', smk='', last=null, timer=null, tT=null;
+
+function ageOf(dob){ const b=new Date(dob); if(isNaN(b)) return ''; const n=new Date(); let a=n.getFullYear()-b.getFullYear(); if(n<new Date(n.getFullYear(),b.getMonth(),b.getDate())) a--; return a; }
+function dayRange(){ const d=new Date(Date.now()+7*3600e3).toISOString().slice(0,10), s=new Date(d+'T00:00:00+07:00'); return [s.toISOString(),new Date(+s+864e5).toISOString()]; }
+
+(async function init(){
+  if(!CFG.SUPABASE_URL||!window.supabase){ document.body.innerHTML='<p style="padding:20px">ยังไม่ได้ตั้งค่า config.js</p>'; return; }
+  sb=window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY);
+  const {data:{session}}=await sb.auth.getSession();
+  session?enter(session):show('vLogin');
+  sb.auth.onAuthStateChange(ev=>{ if(ev==='SIGNED_OUT'){ clearInterval(timer); show('vLogin'); } });
+})();
+$('#lf').onsubmit=async e=>{
+  e.preventDefault(); $('#lbtn').disabled=true; $('#lmsg').textContent='';
+  const u=$('#email').value.trim().toLowerCase();
+  const {data,error}=await sb.auth.signInWithPassword({email:u.includes('@')?u:u+'@opd.local',password:$('#pw').value});
+  $('#lbtn').disabled=false;
+  if(error) return $('#lmsg').textContent='ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง';
+  $('#pw').value=''; enter(data.session);
+};
+async function enter(session){
+  const {data:ok}=await sb.rpc('is_staff');
+  if(!ok){ await sb.auth.signOut(); show('vLogin'); return $('#lmsg').textContent='บัญชีนี้ยังไม่ได้รับสิทธิ์เจ้าหน้าที่'; }
+  let me={email:session.user.email}; try{ const {data}=await sb.rpc('my_profile'); if(data&&data[0]) me=data[0]; }catch(e){}
+  $('#who').textContent=[me.unit_name,'วัด V/S'].filter(Boolean).join(' · ');
+  $('#me').textContent=(me.name||me.email||'?').replace(/^[^ ]*\s*/,'').slice(0,2)||'?';
+  $('#me').title=(me.name||me.email)+' · แตะเพื่อออกจากระบบ';
+  show('vList'); await load();
+  clearInterval(timer); timer=setInterval(()=>{ if(!document.hidden&&!$('#vList').classList.contains('hide')) load(); },20000);
+}
+$('#me').onclick=()=>{ if(confirm('ออกจากระบบ?')) sb.auth.signOut(); };
+
+/* ---------- รายชื่อ ---------- */
+async function load(){
+  const term=$('#q').value.trim().replace(/[,()*%\\]/g,' ').trim();
+  let q=sb.from('requests').select('id,ref,created_at,fullname,status,sex:data->>sex,dob:data->>dob,allergy:data->>allergy,drug:data->>drug,vitals(id,measured_at,measured_by)')
+    .neq('status','ยกเลิก').order('created_at',{ascending:true}).limit(200);
+  if(term) q=q.or(`fullname.ilike.*${term}*,ref.ilike.*${term}*`); else { const [a,b]=dayRange(); q=q.gte('created_at',a).lt('created_at',b); }
+  const {data,error}=await q;
+  if(error){ if(/JWT|auth/i.test(error.message)) return show('vLogin'); $('#rows').innerHTML=`<div class="empty">โหลดไม่สำเร็จ: ${esc(error.message)}</div>`; return; }
+  rows=data; render(); $('#upd').textContent='อัปเดต '+new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})+' · อัปเดตเองทุก 20 วินาที';
+}
+function render(){
+  const sent=r=>(r.vitals||[]).length>0, todoN=rows.filter(r=>!sent(r)).length;
+  $('#tTodo').textContent='รอวัด '+todoN; $('#tSent').textContent='ส่งแล้ว '+(rows.length-todoN);
+  $('#tTodo').classList.toggle('on',tab==='todo'); $('#tSent').classList.toggle('on',tab==='sent');
+  const list=rows.filter(r=>(tab==='todo')!==sent(r));
+  if(tab==='sent') list.reverse();
+  $('#rows').innerHTML=list.length?list.map(r=>{ const s=sent(r), v=s?r.vitals.slice().sort((a,b)=>b.measured_at.localeCompare(a.measured_at))[0]:null;
+    return `<button class="card" data-id="${r.id}"><span class="q">${esc((r.ref||'').split('-').pop())}</span>
+      <span style="flex:1;min-width:0"><span class="nm">${esc(r.fullname)}</span><span class="mt">${esc(r.sex||'')} ${r.dob?ageOf(r.dob):''} · ${s?'ส่ง '+tm(v.measured_at):'ยื่น '+tm(r.created_at)}</span></span>
+      ${r.allergy==='แพ้'?'<span class="al">แพ้ยา</span>':''}<span class="chip ${s?'sent':'wait'}">${s?'ส่งแล้ว':'รอวัด'}</span></button>`; }).join('')
+    :`<div class="empty">${tab==='todo'?'วัดครบทุกคนแล้ว':'ยังไม่มีรายการที่ส่ง'}</div>`;
+}
+$('#tTodo').onclick=()=>{ tab='todo'; render(); }; $('#tSent').onclick=()=>{ tab='sent'; render(); };
+$('#q').oninput=()=>{ clearTimeout(tT); tT=setTimeout(load,350); };
+$('#rows').onclick=e=>{ const b=e.target.closest('[data-id]'); if(b) openForm(rows.find(r=>r.id===b.dataset.id)); };
+
+/* ---------- ฟอร์ม V/S ---------- */
+$('#fields').innerHTML=F.map(([k,l,u])=>`<label class="fl">${l}<span class="fi" id="w_${k}"><input id="f_${k}" inputmode="decimal" autocomplete="off"><span>${u}</span></span></label>`).join('');
+F.forEach(([k])=>$('#f_'+k).addEventListener('input',calc));
+function pills(el,opts,val,set){ el.innerHTML=opts.map(([v,l])=>`<button type="button" class="pill ${v===val?'on':''}" data-v="${esc(v)}">${l}</button>`).join('');
+  el.onclick=e=>{ const b=e.target.closest('[data-v]'); if(!b) return; const nv=b.dataset.v===val?'':b.dataset.v; val=nv; set(nv); pills(el,opts,nv,set); }; }
+async function openForm(r){
+  cur=r; curV=null; $('#fErr').textContent='';
+  $('#fName').textContent=r.fullname; $('#fSub').textContent=`คำขอ ${r.ref} · ${r.sex||''} ${r.dob?ageOf(r.dob)+' ปี':''}`;
+  $('#fAl').classList.toggle('hide',r.allergy!=='แพ้'); $('#fAl').textContent='แพ้ยา: '+(r.drug||'ไม่ระบุชื่อยา');
+  F.forEach(([k])=>$('#f_'+k).value=''); $('#fNote').value=''; alc=''; smk='';
+  $('#send').textContent='ส่งให้ รพ.'; $('#fMeta').textContent='';
+  show('vForm'); window.scrollTo(0,0);
+  if((r.vitals||[]).length){
+    const {data}=await sb.from('vitals').select('*').eq('request_id',r.id).order('measured_at',{ascending:false}).limit(1);
+    if(data&&data[0]){ curV=data[0]; F.forEach(([k])=>$('#f_'+k).value=curV[k]??''); $('#fNote').value=curV.note||''; alc=curV.alcohol||''; smk=curV.smoking||'';
+      $('#send').textContent='บันทึกการแก้ไข'; $('#fMeta').textContent=`ส่งแล้ว ${dt(curV.measured_at)} โดย ${curV.measured_by||'-'}`; }
+  }
+  pills($('#pAlc'),ALC,alc,v=>alc=v); pills($('#pSmk'),SMK,smk,v=>smk=v); calc();
+  if(!curV) setTimeout(()=>$('#f_weight').focus(),80);
+}
+function num(k){ const v=$('#f_'+k).value.trim().replace(',','.'); return v===''?null:+v; }
+function calc(){
+  const w=num('weight'),h=num('height'),s=num('sbp'),d=num('dbp'),p=num('pulse'),t=num('temp'),o=num('spo2');
+  const hi=(s>=140)||(d>=90), lo=(s&&s<90)||(d&&d<60);
+  ['sbp','dbp'].forEach(k=>$('#w_'+k).classList.toggle('bad',hi||lo));
+  const f=[]; const b=w>0&&h>0?w/((h/100)**2):0;
+  if(b) f.push(['BMI '+b.toFixed(1),b>=25||b<18.5?'w':'']);
+  if(hi) f.push(['ความดันสูง','r']); else if(lo) f.push(['ความดันต่ำ','r']);
+  if(p&&(p>100||p<60)) f.push(['ชีพจร'+(p>100?'เร็ว':'ช้า'),'r']);
+  if(t>=37.5) f.push(['มีไข้','r']); if(o&&o<95) f.push(['SpO₂ ต่ำ','r']);
+  $('#flags').innerHTML=f.map(([x,c])=>`<span class="flag ${c}">${x}</span>`).join('');
+}
+$('#back').onclick=()=>{ show('vList'); render(); };
+$('#send').onclick=async()=>{
+  const o={}; for(const [k,l,,a,b] of F){ const v=num(k); if(v!=null&&(isNaN(v)||v<a||v>b)) return $('#fErr').textContent=`${l} ไม่ถูกต้อง (${a}–${b})`; o[k]=v; }
+  if((o.sbp==null)!==(o.dbp==null)) return $('#fErr').textContent='กรอกความดันให้ครบทั้งบนและล่าง';
+  o.alcohol=alc||null; o.smoking=smk||null; o.note=$('#fNote').value.trim()||null;
+  if(!Object.values(o).some(v=>v!=null)) return $('#fErr').textContent='ยังไม่ได้กรอกค่า V/S';
+  $('#send').disabled=true; $('#fErr').textContent='';
+  const {data,error}=await (curV?sb.from('vitals').update(o).eq('id',curV.id).select().single():sb.from('vitals').insert({...o,request_id:cur.id}).select().single());
+  $('#send').disabled=false;
+  if(error) return $('#fErr').textContent='ส่งไม่สำเร็จ: '+error.message;
+  last=curV?null:{id:data.id,name:cur.fullname};
+  toast(curV?'บันทึกการแก้ไขของ '+cur.fullname+' แล้ว':'ส่ง V/S ของ '+cur.fullname+' ให้ รพ. แล้ว', !curV);
+  show('vList'); load();
+};
+let toT=null;
+function toast(t,canUndo){ $('#tText').textContent=t; $('#undo').classList.toggle('hide',!canUndo); $('#toast').style.display='flex'; clearTimeout(toT); toT=setTimeout(()=>{ $('#toast').style.display='none'; last=null; },6000); }
+$('#undo').onclick=async()=>{ if(!last) return; const l=last; last=null; $('#toast').style.display='none';
+  const {error}=await sb.from('vitals').delete().eq('id',l.id); toast(error?'เลิกทำไม่สำเร็จ: '+error.message:'ยกเลิกการส่งของ '+l.name+' แล้ว',false); load(); };
+</script>
+</body>
+</html>
