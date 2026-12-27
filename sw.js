@@ -3,12 +3,12 @@
    - หน้าเว็บ (HTML): ใช้ของใหม่จากเน็ตก่อน ถ้าไม่มีเน็ตใช้ของที่เก็บไว้
    - ไฟล์ประกอบ/ไลบรารี: ใช้ของในเครื่องก่อน แล้วอัปเดตเบื้องหลัง
    - ข้อมูล Supabase: ไม่เก็บ (ผ่านเน็ตเสมอ) */
-const VERSION='202612271632';
+const VERSION='202612271639';
 const CACHE='opd-'+VERSION;
 const SHELL=['./','index.html','desk.html','vsm.html','vs.html','staff.html','sign.html','templates.html','qr.html',
   'config.js','form-sheet.js','form-sheet.css','offline.js','form-bg.png','thai-address.json',
   'manifest-patient.json','manifest-vs.json','manifest-desk.json','icons/patient-192.png','icons/vs-192.png','icons/desk-192.png'];
-const LIBURLS=["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2", "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js", "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js", "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"];
+const LIBURLS=["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2", "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js", "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js", "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js", "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"];
 self.addEventListener('install',e=>{
   e.waitUntil((async()=>{
     const c=await caches.open(CACHE);
