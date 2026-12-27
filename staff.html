@@ -8,12 +8,12 @@
 <meta name="robots" content="noindex,nofollow">
 <title>เจ้าหน้าที่ — คำขอมีเวชระเบียนผู้ป่วยนอก</title>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="form-sheet.css?v=202612271819">
+<link rel="stylesheet" href="form-sheet.css?v=202612271820">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
-<script src="config.js?v=202612271819"></script>
-<script src="actor.js?v=202612271819"></script>
-<script src="form-sheet.js?v=202612271819"></script>
+<script src="config.js?v=202612271820"></script>
+<script src="actor.js?v=202612271820"></script>
+<script src="form-sheet.js?v=202612271820"></script>
 <style>
   :root{--navy:#0b2e59;--line:#d5dde8;--bg:#f3f6fa;--accent:#1d5fbf;--err:#c0392b;--ok:#0f7a4a}
   *{box-sizing:border-box}
@@ -278,12 +278,12 @@ $('#lf').onsubmit=async e=>{
   if(error) return msg($('#lmsg'),'เข้าสู่ระบบไม่สำเร็จ: อีเมลหรือรหัสผ่านไม่ถูกต้อง');
   $('#pw').value=''; enter(data.session);
 };
-$('#logout').onclick=()=>{ Actor.clear(); sb.auth.signOut(); };
+$('#logout').onclick=()=>{ Actor.clear(); sb.auth.signOut({scope:'local'}); };
 
 async function enter(session){
   const {data:ok,error:se}=await sb.rpc('is_staff');
   if(se){ $('#login').style.display='none'; $('#app').style.display='block'; return msg($('#amsg'),'ไม่มีอินเทอร์เน็ต · หน้านี้ต้องใช้เน็ต (เมนู "รับคำขอ" และ "วัด V/S" ใช้ได้ตอนไม่มีเน็ต)'); }
-  if(!ok){ await sb.auth.signOut(); showLogin(); return msg($('#lmsg'),'บัญชีนี้ไม่มีสิทธิ์เข้าหน้าเจ้าหน้าที่ กรุณาติดต่อผู้ดูแลระบบ'); }
+  if(!ok){ await sb.auth.signOut({scope:'local'}); showLogin(); return msg($('#lmsg'),'บัญชีนี้ไม่มีสิทธิ์เข้าหน้าเจ้าหน้าที่ กรุณาติดต่อผู้ดูแลระบบ'); }
   $('#login').style.display='none'; $('#app').style.display='block'; $('#logout').style.display='';
   ME={email:session.user.email,name:''};
   try{ const {data}=await sb.rpc('my_profile'); if(data&&data[0]) ME=data[0]; }catch(e){}
