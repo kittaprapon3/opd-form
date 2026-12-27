@@ -8,11 +8,11 @@
 <title>แบบขอมีเวชระเบียนผู้ป่วยนอก (ออนไลน์)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="form-sheet.css?v=202612271628">
+<link rel="stylesheet" href="form-sheet.css?v=202612271632">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-<script src="config.js?v=202612271628"></script>
-<script src="form-sheet.js?v=202612271628"></script>
+<script src="config.js?v=202612271632"></script>
+<script src="form-sheet.js?v=202612271632"></script>
 <style>
   :root{--navy:#0b2e59;--line:#c9d3e0;--bg:#f3f6fa;--accent:#1d5fbf;--err:#c0392b}
   *{box-sizing:border-box}
@@ -97,7 +97,7 @@
 
 <meta name="theme-color" content="#1d5fbf" id="themeColor">
 <link rel="apple-touch-icon" href="icons/patient-192.png">
-<script src="offline.js?v=202612271628"></script>
+<script src="offline.js?v=202612271632"></script>
 <script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 </head>
 <body>
@@ -225,7 +225,7 @@
     <label style="margin-top:12px">ลงชื่อ (ตัวบรรจง) <span class="req">*</span></label>
     <div class="sigwrap"><canvas id="sig"></canvas><div class="sigline"></div><div class="sighint" id="sigHint">ใช้นิ้วหรือเมาส์เซ็นชื่อในกรอบนี้</div></div>
     <div class="btns"><button type="button" class="ghost" id="sigUndo">↶ ย้อนเส้น</button><button type="button" class="ghost" id="sigClear">ล้างลายเซ็น</button></div>
-    <div class="ipadRow"><button type="button" class="ipadGo" id="ipadSign">📱 ให้คนไข้เซ็นที่ iPad</button><button type="button" class="ghost" id="ipadPair">จับคู่ iPad</button></div>
+    <div class="ipadRow"><button type="button" class="ipadGo" id="ipadSign">📱 ให้คนไข้เซ็นที่ iPad <small style="font-weight:400;opacity:.85">(เฉพาะเจ้าหน้าที่)</small></button><button type="button" class="ghost" id="ipadPair">จับคู่ iPad <small style="font-weight:400">(เฉพาะเจ้าหน้าที่)</small></button></div>
     <div id="ipadMsg"></div>
   </section>
 
