@@ -3,7 +3,7 @@
  "name": "เวชระเบียน OPD (เจ้าหน้าที่)",
  "short_name": "เวชระเบียน",
  "start_url": "./desk.html",
- "scope": "./",
+ "scope": "./desk.html",
  "display": "standalone",
  "background_color": "#ffffff",
  "theme_color": "#0b2e59",
