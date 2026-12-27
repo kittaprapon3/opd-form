@@ -1,12 +1,12 @@
 {
  "id": "opd-patient",
- "name": "แบบขอมีเวชระเบียน (คนไข้)",
- "short_name": "ขอเวชระเบียน",
- "start_url": "./index.html",
+ "name": "ขอเวชระเบียน (คนไข้กรอกเอง)",
+ "short_name": "คนไข้กรอก",
+ "start_url": "./index.html?app=patient",
  "scope": "./",
  "display": "standalone",
- "background_color": "#ffffff",
- "theme_color": "#1d5fbf",
+ "background_color": "#fdeeee",
+ "theme_color": "#c62828",
  "lang": "th",
  "icons": [
   {

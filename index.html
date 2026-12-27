@@ -8,13 +8,16 @@
 <title>แบบขอมีเวชระเบียนผู้ป่วยนอก (ออนไลน์)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="form-sheet.css?v=202612271614">
+<link rel="stylesheet" href="form-sheet.css?v=202612271619">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-<script src="config.js?v=202612271614"></script>
-<script src="form-sheet.js?v=202612271614"></script>
+<script src="config.js?v=202612271619"></script>
+<script src="form-sheet.js?v=202612271619"></script>
 <style>
   :root{--navy:#0b2e59;--line:#c9d3e0;--bg:#f3f6fa;--accent:#1d5fbf;--err:#c0392b}
+  /* แอปคนไข้กรอกเอง (?app=patient): โทนสีแดง แยกจากแอปเจ้าหน้าที่ */
+  html.kiosk{--navy:#8e1b1b;--accent:#c62828;--bg:#fdeeee;--line:#e8c4c4}
+  html.kiosk header{background:linear-gradient(90deg,#8e1b1b,#c62828)}
   *{box-sizing:border-box}
   body{margin:0;font-family:'Sarabun',Tahoma,sans-serif;background:var(--bg);color:#1b2430;font-size:16px}
   header{background:var(--navy);color:#fff;padding:14px 16px}
@@ -93,9 +96,12 @@
   }
 </style>
 <link rel="manifest" href="manifest-patient.json">
-<meta name="theme-color" content="#1d5fbf">
+<script>(function(){try{var k=new URLSearchParams(location.search).get("app")==="patient";if(k){document.documentElement.classList.add("kiosk");}}catch(e){}})();</script>
+
+<meta name="theme-color" content="#1d5fbf" id="themeColor">
+<script>if(document.documentElement.classList.contains("kiosk"))document.getElementById("themeColor").setAttribute("content","#c62828");</script>
 <link rel="apple-touch-icon" href="icons/patient-192.png">
-<script src="offline.js?v=202612271614"></script>
+<script src="offline.js?v=202612271619"></script>
 <script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 </head>
 <body>

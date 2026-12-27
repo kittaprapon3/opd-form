@@ -8,12 +8,12 @@
 <meta name="robots" content="noindex,nofollow">
 <title>งานเวชระเบียนวันนี้ — รพ.</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="form-sheet.css?v=202612271614">
+<link rel="stylesheet" href="form-sheet.css?v=202612271619">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
-<script src="config.js?v=202612271614"></script>
+<script src="config.js?v=202612271619"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-<script src="form-sheet.js?v=202612271614"></script>
+<script src="form-sheet.js?v=202612271619"></script>
 <style>
   :root{--ac:#0f766e;--ink:#18212f;--mut:#667085;--line:#e7eaee;--bg:#f6f7f9;--red:#b42318}
   *{box-sizing:border-box}
@@ -398,6 +398,7 @@ function drawLinks(){
   if(linksDone) return; linksDone=true;
   const L=[
     ['หน้าคนไข้','คนไข้','สแกน QR กรอกคำขอเองจากมือถือ หรือเจ้าหน้าที่กรอกให้ที่คอมที่ต่อเครื่องอ่านบัตร','',true,'qr.html','พิมพ์โปสเตอร์ QR'],
+    ['แอปคนไข้กรอกเอง (สีแดง)','เครื่องที่ตั้งให้คนไข้กรอกเอง','เปิดลิงก์นี้ด้วย Chrome/Edge แล้วกดติดตั้ง (⊕) จะได้แอปสีแดง มีแค่หน้ากรอกคำขอ ไม่มีเมนูเจ้าหน้าที่ · ใช้ได้ตอนไม่มีเน็ต','index.html?app=patient',false],
     ['หน้ามือถือ วัด V/S','เจ้าหน้าที่ข้างผู้ป่วย','ล็อกอินแล้วกรอกสัญญาณชีพ ส่งให้ รพ. เพิ่มลงหน้าจอโฮมได้เหมือนแอป','vsm.html',true],
     ['หน้านี้ (งานเวชระเบียน)','เจ้าหน้าที่ รพ.','หน้าหลัก ดู V/S ใส่ HN พิมพ์แบบฟอร์ม เมนูซ้ายสลับไปหน้าอื่น','desk.html',false],
     ['หน้าเซ็นชื่อบนไอแพด','ไอแพดที่เคาน์เตอร์','จับคู่ครั้งแรกจากปุ่ม "จับคู่ iPad" ในหน้าคนไข้ (บนคอมที่กรอกข้อมูล)','sign.html',false],
