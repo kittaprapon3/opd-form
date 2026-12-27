@@ -7,7 +7,7 @@
 <title>หน้า V/S — เวชระเบียนผู้ป่วยนอก</title>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=202612271533"></script>
+<script src="config.js?v=202612271541"></script>
 <style>
   :root{--navy:#0b2e59;--line:#d5dde8;--bg:#f3f6fa;--accent:#1d5fbf;--ok:#0f7a4a;--red:#b3261e}
   *{box-sizing:border-box}
@@ -59,6 +59,14 @@
   .vs .w2{grid-column:span 2}.vs .w4{grid-column:1/-1}
   .bp{display:flex;align-items:center;gap:4px}.bp input{min-width:0}
   @media(max-width:640px){.vs{grid-template-columns:repeat(2,1fr)}}
+  #rows td:last-child,.tablewrap thead th:last-child{position:sticky;right:0;background:#fff;box-shadow:-6px 0 8px -6px rgba(0,0,0,.18)}
+  .tablewrap thead th:last-child{background:#f0f4fa;z-index:2}
+  tr.nov td{background:#fdecea}
+  tr.nov:hover td{background:#fbdcd8}
+  td.novmsg{color:#a1221a;font-weight:700}
+  .fbtn{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font-weight:600;color:#43597a}
+  .fbtn.on{background:var(--navy);border-color:var(--navy);color:#fff}
+  .fbtn.red.on{background:#a1221a;border-color:#a1221a}
   #hist{position:fixed;inset:0;background:rgba(10,25,50,.55);display:none;z-index:20;overflow:auto}
   #hist .box{background:#fff;max-width:1100px;margin:30px auto;border-radius:12px;padding:16px}
   #hist h3{margin:0;color:var(--navy)}
@@ -96,25 +104,20 @@
     <button class="ghost" id="print">🖨 พิมพ์รายการ</button>
   </div>
   <div class="msg" id="amsg"></div>
-  <h2 class="sec">👥 รายชื่อคนไข้ <span class="meta" id="pCount"></span></h2>
-  <div class="tablewrap" id="pwrap">
-    <table>
-      <thead><tr><th>เวลาส่ง</th><th>เลขที่คำขอ</th><th>HN</th><th>ยศ-ชื่อ-สกุล</th><th>เพศ/อายุ</th><th>แพ้ยา / โรคประจำตัว</th><th>V/S</th><th></th></tr></thead>
-      <tbody id="prows"></tbody>
-    </table>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
+    <div class="stats" id="stats" style="margin:0"></div>
+    <div role="tablist" id="flt" style="display:flex;gap:6px;margin-left:auto"></div>
   </div>
-  <h2 class="sec">🩺 ผลการวัด V/S</h2>
-  <div class="stats" id="stats"></div>
-  <div class="tablewrap">
+  <div class="tablewrap" style="max-height:calc(100vh - 210px)">
     <table>
       <thead><tr><th>เวลา</th><th>เลขที่คำขอ</th><th>HN</th><th>ยศ-ชื่อ-สกุล</th><th>เพศ/อายุ</th>
         <th class="n">น้ำหนัก<br><span class="tag">กก.</span></th><th class="n">ส่วนสูง<br><span class="tag">ซม.</span></th><th class="n">BMI</th><th class="n">รอบเอว<br><span class="tag">ซม.</span></th>
         <th class="n">BP<br><span class="tag">mmHg</span></th><th class="n">ชีพจร</th><th class="n">หายใจ</th><th class="n">T<br><span class="tag">°C</span></th><th class="n">SpO₂</th>
-        <th>ดื่มสุรา</th><th>สูบบุหรี่</th><th>หมายเหตุ</th><th>ผู้วัด</th></tr></thead>
+        <th>ดื่มสุรา</th><th>สูบบุหรี่</th><th>หมายเหตุ</th><th>ผู้วัด</th><th></th></tr></thead>
       <tbody id="rows"></tbody>
     </table>
   </div>
-  <div class="meta" style="margin-top:6px">ค่าสีแดง = นอกเกณฑ์ (BP ≥140/90 หรือ &lt;90/60, ชีพจร &lt;60 หรือ &gt;100, หายใจ &lt;12 หรือ &gt;24, T ≥37.5, SpO₂ &lt;95, BMI ≥25 หรือ &lt;18.5, รอบเอว ชาย ≥90 หญิง ≥80) · กดชื่อในรายชื่อคนไข้เพื่อกรอก V/S · อัปเดตทุก 30 วินาที <span id="lastUpd"></span></div>
+  <div class="meta" style="margin-top:6px">ค่าสีแดง = นอกเกณฑ์ (BP ≥140/90 หรือ &lt;90/60, ชีพจร &lt;60 หรือ &gt;100, หายใจ &lt;12 หรือ &gt;24, T ≥37.5, SpO₂ &lt;95, BMI ≥25 หรือ &lt;18.5, รอบเอว ชาย ≥90 หญิง ≥80) · แถวสีแดง = ยังไม่วัด V/S · กดที่แถวเพื่อกรอก/แก้ · อัปเดตทุก 30 วินาที <span id="lastUpd"></span></div>
 </main>
 
 <div id="ent" class="noprint">
@@ -204,37 +207,49 @@ function cells(v,sex){
     H(v.rr!=null&&(v.rr>24||v.rr<12),v.rr),H(v.temp!=null&&v.temp>=37.5,v.temp),H(v.spo2!=null&&v.spo2<95,v.spo2)];
 }
 
-/* ---------- รายการ ---------- */
-const SEL='*, requests!inner(id,ref,fullname,hn,opd_no,sex:data->>sex,dob:data->>dob)';
-let qT=null; $('#q').oninput=()=>{ clearTimeout(qT); qT=setTimeout(load,350); };
+/* ---------- รายการเดียว: คำขอ 1 แถว + V/S ล่าสุด (ยังไม่วัด = แถวแดง) ---------- */
+let qT=null, flt='all'; $('#q').oninput=()=>{ clearTimeout(qT); qT=setTimeout(load,350); };
 $('#day').onchange=load; $('#refresh').onclick=load; $('#print').onclick=()=>print();
 function dayRange(d){ const s=new Date(d+'T00:00:00+07:00'); return [s.toISOString(), new Date(+s+864e5).toISOString()]; }
+const latest=r=>(r.vitals||[]).slice().sort((a,b)=>b.measured_at.localeCompare(a.measured_at))[0];
+let term='';
 async function load(){
-  let q=sb.from('vitals').select(SEL).order('measured_at',{ascending:false}).limit(500);
-  const term=$('#q').value.trim().replace(/[,()*%\\]/g,' ').trim();
-  if(term) q=q.or(`fullname.ilike.*${term}*,ref.ilike.*${term}*,hn.ilike.*${term}*`,{referencedTable:'requests'});
-  else { const [a,b]=dayRange($('#day').value); q=q.gte('measured_at',a).lt('measured_at',b); }
+  term=$('#q').value.trim().replace(/[,()*%\\]/g,' ').trim();
+  let q=sb.from('requests').select('id,ref,created_at,fullname,hn,opd_no,status,sex:data->>sex,dob:data->>dob,allergy:data->>allergy,drug:data->>drug,disease:data->>disease,vitals(*)')
+    .neq('status','ยกเลิก').order('created_at',{ascending:false}).limit(500);
+  if(term) q=q.or(`fullname.ilike.*${term}*,ref.ilike.*${term}*,hn.ilike.*${term}*`);
+  else { const [a,b]=dayRange($('#day').value); q=q.gte('created_at',a).lt('created_at',b); }
   const {data,error}=await q;
   if(error){ if(/JWT|auth/i.test(error.message)) return showLogin(); return msg($('#amsg'),'โหลดข้อมูลไม่สำเร็จ: '+error.message); }
-  msg($('#amsg'),''); rows=data; loadPatients(term);
-  $('#rows').innerHTML=rows.length?rows.map((v,i)=>{ const r=v.requests||{};
-    return `<tr data-i="${i}"><td>${term?dt(v.measured_at):tm(v.measured_at)}</td><td class="mono"><b>${esc(r.ref)}</b></td><td class="mono">${esc(r.hn||'')}</td>
-      <td class="name">${esc(r.fullname)}</td><td>${esc(r.sex||'')} ${r.dob?ageAt(r.dob,v.measured_at)+' ปี':''}</td>
-      ${cells(v,r.sex).map(c=>`<td class="n">${c}</td>`).join('')}
-      <td>${esc(v.alcohol||'')}</td><td>${esc(v.smoking||'')}</td><td style="white-space:normal;min-width:120px">${esc(v.note||'')}</td><td>${esc(v.measured_by||'')}</td></tr>`; }).join('')
-    :`<tr><td colspan="18" class="empty">ยังไม่มีการบันทึก V/S${term?'':' ในวันนี้'}</td></tr>`;
-  const n=f=>rows.filter(f).length;
-  $('#stats').innerHTML=`<div class="stat">บันทึกทั้งหมด<b>${rows.length}</b></div>
-    <div class="stat">ความดันสูง (≥140/90)<b>${n(v=>v.sbp>=140||v.dbp>=90)}</b></div>
+  msg($('#amsg'),''); rows=data.map(r=>({...r,v:latest(r)})); render();
+  $('#lastUpd').textContent='· ล่าสุด '+new Date().toLocaleTimeString('th-TH');
+}
+function render(){
+  const done=rows.filter(r=>r.v), V=done.map(r=>r.v), n=f=>V.filter(f).length;
+  $('#flt').innerHTML=[['all','ทั้งหมด '+rows.length,''],['no','ยังไม่วัด '+(rows.length-done.length),'red'],['yes','วัดแล้ว '+done.length,'']]
+    .map(([k,l,c])=>`<button class="fbtn ${c} ${flt===k?'on':''}" data-f="${k}" role="tab" aria-selected="${flt===k}">${l}</button>`).join('');
+  $('#stats').innerHTML=`<div class="stat">ความดันสูง (≥140/90)<b>${n(v=>v.sbp>=140||v.dbp>=90)}</b></div>
     <div class="stat">BMI ≥25<b>${n(v=>{const b=bmi(v.weight,v.height);return b&&b>=25;})}</b></div>
     <div class="stat">สูบบุหรี่<b>${n(v=>/^สูบ/.test(v.smoking||''))}</b></div>
     <div class="stat">ดื่มสุรา<b>${n(v=>/^ดื่ม/.test(v.alcohol||''))}</b></div>`;
-  $('#lastUpd').textContent='· ล่าสุด '+new Date().toLocaleTimeString('th-TH');
+  const list=rows.map((r,i)=>[r,i]).filter(([r])=>flt==='all'||(flt==='no')===!r.v);
+  $('#rows').innerHTML=list.length?list.map(([r,i])=>{ const v=r.v, cnt=(r.vitals||[]).length;
+    const al=r.allergy==='แพ้'?`<br><span class="hi" style="font-size:13px">แพ้ ${esc(r.drug||'')}</span>`:'';
+    const head=`<td>${term?dt(v?v.measured_at:r.created_at):tm(v?v.measured_at:r.created_at)}</td><td class="mono"><b>${esc(r.ref)}</b></td><td class="mono">${esc(r.hn||'')}</td>
+      <td class="name">${esc(r.fullname)}${al}</td><td>${esc(r.sex||'')} ${r.dob?ageAt(r.dob,Date.now())+' ปี':''}</td>`;
+    if(!v) return `<tr class="nov" data-i="${i}">${head}<td colspan="13" class="novmsg">ยังไม่วัด V/S · ยื่นคำขอ ${tm(r.created_at)} น.</td>
+      <td><button class="primary" data-act="e" data-i="${i}" style="padding:6px 12px">กรอก V/S</button></td></tr>`;
+    return `<tr data-i="${i}">${head}${cells(v,r.sex).map(c=>`<td class="n">${c}</td>`).join('')}
+      <td>${esc(v.alcohol||'')}</td><td>${esc(v.smoking||'')}</td><td style="white-space:normal;min-width:110px">${esc(v.note||'')}</td><td>${esc(v.measured_by||'')}</td>
+      <td style="white-space:nowrap"><button class="ghost" data-act="e" data-i="${i}" style="padding:6px 10px">แก้</button>${cnt>1?` <button class="ghost" data-act="h" data-i="${i}" style="padding:6px 10px">${cnt} ครั้ง</button>`:''}</td></tr>`; }).join('')
+    :`<tr><td colspan="19" class="empty">${rows.length?'ไม่มีรายการในตัวกรองนี้':'ไม่มีคำขอ'+(term?'ที่ค้นหา':'ในวันนี้')}</td></tr>`;
 }
+$('#flt').onclick=e=>{ const b=e.target.closest('[data-f]'); if(b){ flt=b.dataset.f; render(); } };
+$('#rows').onclick=e=>{ const b=e.target.closest('[data-act]'); const tr=e.target.closest('tr[data-i]'); if(!tr) return;
+  const r=rows[+tr.dataset.i]; if(b&&b.dataset.act==='h') return openHist(r); openEntry(r); };
 
 /* ---------- ประวัติรายคน ---------- */
 let hReq=null;
-$('#rows').onclick=e=>{ const tr=e.target.closest('tr[data-i]'); if(tr) openHist(rows[+tr.dataset.i].requests); };
 $('#hClose').onclick=()=>$('#hist').style.display='none';
 async function openHist(r){
   hReq=r; $('#hName').textContent=r.fullname; $('#hSub').textContent=`เลขที่คำขอ ${r.ref}${r.hn?' · HN '+r.hn:''}${r.opd_no?' · OPD '+r.opd_no:''}`; msg($('#hMsg'),'');
@@ -257,33 +272,11 @@ $('#hRows').onclick=async e=>{
 $('#export').onclick=()=>{
   const head=['วันเวลาที่วัด','เลขที่คำขอ','HN','เลขที่ OPD','ยศ-ชื่อ-สกุล','เพศ','อายุ','น้ำหนัก(กก.)','ส่วนสูง(ซม.)','BMI','รอบเอว(ซม.)','ความดันตัวบน','ความดันตัวล่าง','ชีพจร','หายใจ','อุณหภูมิ','SpO2','ดื่มสุรา','สูบบุหรี่','หมายเหตุ','ผู้วัด'];
   const q=s=>{ s=String(s??''); return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s; }, t=s=>s?'="'+s+'"':'';
-  const lines=[head.map(q).join(',')].concat(rows.map(v=>{ const r=v.requests||{}, b=bmi(v.weight,v.height);
-    return [dt(v.measured_at),r.ref,t(r.hn),t(r.opd_no),r.fullname,r.sex,r.dob?ageAt(r.dob,v.measured_at):'',v.weight,v.height,b?b.toFixed(1):'',v.waist,v.sbp,v.dbp,v.pulse,v.rr,v.temp,v.spo2,v.alcohol,v.smoking,v.note,v.measured_by].map(q).join(','); }));
+  const lines=[head.map(q).join(',')].concat(rows.map(r=>{ const v=r.v||{}, b=bmi(v.weight,v.height);
+    return [r.v?dt(v.measured_at):'ยังไม่วัด',r.ref,t(r.hn),t(r.opd_no),r.fullname,r.sex,r.dob?ageAt(r.dob,Date.now()):'',v.weight,v.height,b?b.toFixed(1):'',v.waist,v.sbp,v.dbp,v.pulse,v.rr,v.temp,v.spo2,v.alcohol,v.smoking,v.note,v.measured_by].map(q).join(','); }));
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}));
   a.download=`VS_${$('#q').value.trim()?'ค้นหา':$('#day').value}.csv`; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
 };
-
-/* ---------- รายชื่อคนไข้ (จากคำขอ) + กรอก V/S ---------- */
-let pats=[];
-async function loadPatients(term){
-  let q=sb.from('requests').select('id,ref,created_at,fullname,hn,opd_no,status,sex:data->>sex,dob:data->>dob,allergy:data->>allergy,drug:data->>drug,disease:data->>disease,vitals(id,measured_at)')
-    .neq('status','ยกเลิก').order('created_at',{ascending:false}).limit(300);
-  if(term) q=q.or(`fullname.ilike.*${term}*,ref.ilike.*${term}*,hn.ilike.*${term}*`);
-  else { const [a,b]=dayRange($('#day').value); q=q.gte('created_at',a).lt('created_at',b); }
-  const {data,error}=await q;
-  if(error) return msg($('#amsg'),'โหลดรายชื่อไม่สำเร็จ: '+error.message);
-  pats=data; const done=pats.filter(p=>p.vitals&&p.vitals.length).length;
-  $('#pCount').textContent=pats.length?`ทั้งหมด ${pats.length} คน · วัดแล้ว ${done} · ยังไม่วัด ${pats.length-done}`:'';
-  $('#prows').innerHTML=pats.length?pats.map((p,i)=>{ const n=(p.vitals||[]).length;
-    const al=p.allergy==='แพ้'?`<span class="hi">แพ้ ${esc(p.drug||'')}</span>`:esc(p.allergy||'');
-    return `<tr data-p="${i}"><td>${term?dt(p.created_at):tm(p.created_at)}</td><td class="mono"><b>${esc(p.ref)}</b></td><td class="mono">${esc(p.hn||'')}</td>
-      <td class="name">${esc(p.fullname)}</td><td>${esc(p.sex||'')} ${p.dob?ageAt(p.dob,Date.now())+' ปี':''}</td>
-      <td style="white-space:normal;min-width:160px">${al}${p.disease?' · '+esc(p.disease):''}</td>
-      <td>${n?`<span class="doneb">วัดแล้ว${n>1?' '+n+' ครั้ง':''}</span>`:'<span class="pending">ยังไม่วัด</span>'}</td>
-      <td><button class="${n?'ghost':'primary'}">${n?'ดู / แก้':'กรอก V/S'}</button></td></tr>`; }).join('')
-    :`<tr><td colspan="8" class="empty">ไม่มีคำขอ${term?'ที่ค้นหา':'ในวันนี้'}</td></tr>`;
-}
-$('#prows').onclick=e=>{ const tr=e.target.closest('tr[data-p]'); if(tr) openEntry(pats[+tr.dataset.p]); };
 
 const VS_F={weight:'#vWeight',height:'#vHeight',waist:'#vWaist',sbp:'#vSbp',dbp:'#vDbp',pulse:'#vPulse',rr:'#vRr',temp:'#vTemp',spo2:'#vSpo2',alcohol:'#vAlcohol',smoking:'#vSmoking',note:'#vNote'};
 const VS_NUM=['weight','height','waist','sbp','dbp','pulse','rr','temp','spo2'];
