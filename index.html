@@ -9,11 +9,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
-<link rel="stylesheet" href="form-sheet.css?v=202612271651">
+<link rel="stylesheet" href="form-sheet.css?v=202612271656">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-<script src="config.js?v=202612271651"></script>
-<script src="form-sheet.js?v=202612271651"></script>
+<script src="config.js?v=202612271656"></script>
+<script src="form-sheet.js?v=202612271656"></script>
 <style>
   :root{--navy:#0b2e59;--line:#c9d3e0;--bg:#f3f6fa;--accent:#1d5fbf;--err:#c0392b}
   *{box-sizing:border-box}
@@ -105,7 +105,7 @@
 
 <meta name="theme-color" content="#1d5fbf" id="themeColor">
 <link rel="apple-touch-icon" href="icons/patient-192.png">
-<script src="offline.js?v=202612271651"></script>
+<script src="offline.js?v=202612271656"></script>
 <script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 </head>
 <body>
@@ -440,11 +440,24 @@ function cleanThai(t){
 function findCID(text){
   const fix=text.replace(/[๐-๙]/g,c=>'๐๑๒๓๔๕๖๗๘๙'.indexOf(c)).replace(/ๆ(?=\s*\d)/g,'1').replace(/[Oo]/g,'0').replace(/[Il|]/g,'1').replace(/[Ss]/g,'5').replace(/B/g,'8');
   const cands=[];
-  for(const line of fix.split('\n')){
+  for(let line of fix.split('\n')){
+    line=line.replace(/\d{3,4}\s*-\s*\d{2}\s*-\s*\d{6,9}/g,' ');   // เลขหลังบัตร/เลขเลเซอร์ (เช่น 1106-03-04280945) ไม่ใช่เลขบัตร
     const runs=line.match(/\d[\d\s\-]{11,24}\d/g)||[];
     for(const r of runs){const d=r.replace(/\D/g,''); for(let i=0;i+13<=d.length;i++) cands.push(d.slice(i,i+13));}
   }
-  return cands.find(validCID) || cands.find(c=>c.length===13) || '';
+  return cands.find(validCID) || '';
+}
+/* หาวันเกิดแบบทนการอ่านเพี้ยน: เก็บวันที่ทุกตัวบนบัตร (เกิด/ออกบัตร/หมดอายุ) แล้วเลือกปีที่เก่าที่สุด = วันเกิด */
+function fuzzyMonth(w,map){ w=w.toLowerCase().replace(/0/g,'o').replace(/[^a-zก-๎]/g,''); if(!w) return 0; if(map[w]) return map[w];
+  let b=0,bd=9; for(const [k,v] of Object.entries(map)){ const d=lev(w,k); if(d<bd){bd=d;b=v;} } return bd<=1?b:0; }
+function findDOB(text){
+  const ds=[], now=new Date().getFullYear(); let m;
+  const reE=/(\d{1,2})\s*[\.\-]?\s*([A-Za-z0]{3,4})[A-Za-z]*\.?\s*,?\s*((?:19|20)\d{2})/g;
+  while(m=reE.exec(text)){ const mo=fuzzyMonth(m[2].slice(0,3),EN_MONTH); if(mo&&+m[1]>=1&&+m[1]<=31) ds.push([+m[3],mo,+m[1]]); }
+  const reT=/(\d{1,2})\s*([ก-๎][ก-๎\.\s]{1,7}?)\s*(25\d{2})/g;
+  while(m=reT.exec(text)){ const mo=fuzzyMonth(m[2].replace(/[\.\s]/g,''),THAI_MONTH); if(mo&&+m[1]>=1&&+m[1]<=31) ds.push([+m[3]-543,mo,+m[1]]); }
+  const ok=ds.filter(d=>d[0]>now-110&&d[0]<=now).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  return ok.length?iso(...ok[0]):'';
 }
 function parseIDCard(raw){
   const text=cleanThai(raw), out={}, lines=text.split('\n').map(s=>s.trim()).filter(Boolean);
@@ -461,6 +474,7 @@ function parseIDCard(raw){
     if(m){const mo=THAI_MONTH[m[2].replace(/[\.\s]/g,'')]; let y=+m[3]; if(y>2400) y-=543; if(mo) out.dob=iso(y,mo,+m[1]);}
   }
 
+  if(!out.dob) out.dob=findDOB(text);
   m=text.match(/ศาสนา\s*([ก-๎]+)/); if(m) out.religion=m[1];
 
   // ที่อยู่
@@ -477,7 +491,7 @@ function parseIDCard(raw){
   return out;
 }
 function parseAddr(s){
-  s=s.replace(/\s+/g,'').replace(/(หมู่ที่|หมู่|ซอย|ซ\.|ถนน|ถ\.|ตำบล|แขวง|ต\.|อำเภอ|เขต|อ\.|จังหวัด|จ\.|กรุงเทพ)/g,' $1').replace(/(หมู่ที่|หมู่)(\d)/g,'$1 $2').trim(); const r={}; let m;
+  s=s.replace(/\s+/g,'').replace(/(?:^|(?<=[\u0E01-\u0E4E0-9]))[ดค]\.(?=[\u0E01-\u0E4E]{2})/g,'ต.').replace(/หม[ูุ]?[่้]?ที[่้]?/g,'หมู่ที่').replace(/(หมู่ที่|หมู่|ซอย|ซ\.|ถนน|ถ\.|ตำบล|แขวง|ต\.|อำเภอ|เขต|อ\.|จังหวัด|จ\.|กรุงเทพ)/g,' $1').replace(/(หมู่ที่|หมู่)(\d)/g,'$1 $2').trim(); const r={}; let m;
   const W='([\\u0E01-\\u0E4E0-9]+)', WT='([\\u0E01-\\u0E4E]+)';   // WT = ชื่อสถานที่ (ไม่มีตัวเลข)
   if(m=s.match(/^([0-9][0-9\/\-]*)/)) r.a_no=m[1].replace(/^0+(?=\d)/,'');
   if(m=s.match(/หม[ูุ]่?\s*(?:ที่?|ท)?\s*\.?\s*(\d{1,3})/)) r.a_moo=m[1];   // รองรับ "หมู่ที 5" ที่ OCR ตกไม้เอก
@@ -753,7 +767,7 @@ function nameFromWords(words){
   // 3) หาคำนำหน้า (นาย/นาง/นางสาว/...) ที่ปรากฏก่อน แล้วตัดทุกอย่างก่อนหน้า + ตัวคำนำหน้าออก
   let sex='';
   { const {S}=at(); const u=S.replace(/ำ/g,'า'); let best=null;
-    for(const p of [...PFX,'นส','ดช','ดญ']){ const k=u.indexOf(p); if(k>=0 && k<=Math.max(12,u.length*.6) && (!best||k<best.k||(k===best.k&&p.length>best.p.length))) best={k,p}; }
+    for(const p of [...PFX,'นส','ดช','ดญ']){ const k=u.indexOf(p); if(k>=0 && k<=(p.length<=2?1:Math.max(12,u.length*.6)) && (!best||k<best.k||(k===best.k&&p.length>best.p.length))) best={k,p}; }
     if(best){ sex=sexOf(best.p); cutAt(best.k+best.p.length); } }
   ws=ws.filter(w=>w.t);
   if(ws.length<2) return null;
@@ -767,7 +781,13 @@ function nameFromWords(words){
   return okName(n)?n:null;
 }
 function nameFromText(t){
-  const s=cleanThai(t).replace(/[A-Za-z()\[\]|0-9]+/g,' ').replace(/^.*?(สกุล|สกล)/,'');
+  let s=cleanThai(t).replace(/[A-Za-z()\[\]|0-9]+/g,' ').replace(/^.*?(สกุล|สกล)/,'').replace(/[ๆฯ]/g,'');
+  { const u=s.replace(/ำ/g,'า'); let best=null;   // ตัดทุกอย่างก่อน+รวมคำนำหน้า (แม้ติดอยู่ในคำเดียวกัน เช่น "กลนำยกฤษณ์...")
+    for(const p of [...PFX,'นส','ดช','ดญ']){ const k=u.indexOf(p); if(k>=0&&k<=(p.length<=2?1:14)&&(!best||k<best.k||(k===best.k&&p.length>best.p.length))) best={k,p}; }
+    if(best){ s=s.slice(best.k)+''; const sx=sexOf(best.p); s=s.slice(best.p.length); return (n=>n?{...n,sex:sx}:null)(splitName(s)); } }
+  return splitName(s);
+}
+function splitName(s){
   let sex='', tok=s.split(/\s+/).filter(Boolean).filter(x=>{const p=pfxOf(x); if(p){sex=sexOf(p);return false;} return x.length>=2;});
   if(tok.length<2) return null;
   const n={fname:tok[tok.length-2], lname:tok[tok.length-1], ...(sex?{sex}:{})};
@@ -801,6 +821,24 @@ function nearest(w,list){ if(!w) return null; w=w.replace(/\s/g,''); let best=nu
   const pre=list.filter(x=>[...x].length>=3&&w.startsWith(x)).sort((a,b)=>b.length-a.length)[0]; if(pre) return pre;   // เช่น "ลำแก่น007ภัป" -> "ลำแก่น"
   for(const x of list){ if(x===w) return x; const d=lev(w,x); if(d<bd){bd=d;best=x;} }
   return bd<=Math.max(1,Math.floor([...w].length*.34))?best:null; }
+/* ถ้าอ่าน ต./อ./จ. ไม่ออก ค้นชื่อจังหวัด-อำเภอ-ตำบล จากข้อความทั้งหมดเทียบกับฐานข้อมูลที่อยู่ (ยอมให้อ่านเพี้ยนได้เล็กน้อย) */
+function fuzzyIn(text,name){
+  const L=[...name].length; if(text.includes(name)) return 0; if(L<4) return 99;
+  const T=[...text], tol=Math.max(1,Math.floor(L*.25)); let best=99;
+  for(let i=0;i+L-1<=T.length;i++) for(const dl of [0,-1,1]){ const w=T.slice(i,i+L+dl).join(''); if(w.length<2) continue; const d=lev(w,name); if(d<best) best=d; }
+  return best<=tol?best:99;
+}
+async function scanAddr(o,text,low){
+  const db=await addrDB(); if(!Object.keys(db).length) return;
+  const tx=text.replace(/\s+/g,'').replace(/[^ก-๎0-9]/g,'');
+  const pick=(names,excl)=>{ let b=null; for(const n of names){ if(excl&&excl.includes(n)) continue; const d=fuzzyIn(tx,n); if(d<99&&(!b||d<b.d||(d===b.d&&n.length>b.n.length))) b={n,d}; } return b; };
+  let P=o.a_prov&&db[o.a_prov]?o.a_prov:null;
+  if(!P){ const r=pick(Object.keys(db)); if(r){ P=o.a_prov=r.n; low&&low.add('a_prov'); } }
+  if(!P) return;
+  let A=o.a_amphoe&&db[P][o.a_amphoe]?o.a_amphoe:null;
+  if(!A){ const r=pick(Object.keys(db[P])); if(r){ A=o.a_amphoe=r.n; low&&low.add('a_amphoe'); } }
+  if(A && !(o.a_tambon&&db[P][A].includes(o.a_tambon))){ const r=pick(db[P][A]); if(r){ o.a_tambon=r.n; low&&low.add('a_tambon'); } }
+}
 async function snapAddr(o){
   const db=await addrDB(), provs=Object.keys(db); if(!provs.length) return;
   let P=o.a_prov?nearest(o.a_prov,provs):null, A=null;
@@ -867,23 +905,32 @@ async function runOCR(src){
         if(Math.min(ln.conf||0,fn.conf||0)<82||same.length<2) { low.add('fname'); low.add('lname'); } }
     }
     if(!o.cid || !validCID(o.cid)){   // อ่านเลขบัตรซ้ำแบบรับเฉพาะตัวเลข
-      const cl=lines.find(l=>(l.text.match(/\d/g)||[]).length>=9);
+      const cl=lines.find(l=>(l.text.match(/\d/g)||[]).length>=9 && !/\d{3,4}\s*-\s*\d{2}\s*-\s*\d{6}/.test(l.text));
       if(cl){ const dw=(cl.words||[]).filter(x=>/[\dๆ๐-๙]/.test(x.text)&&x.bbox);
         const line=dw.length?{text:cl.text,confidence:cl.confidence,words:dw,bbox:{x0:Math.min(...dw.map(x=>x.bbox.x0)),y0:Math.min(...dw.map(x=>x.bbox.y0)),x1:Math.max(...dw.map(x=>x.bbox.x1)),y1:Math.max(...dw.map(x=>x.bbox.y1))}}:cl;
         const r=await readLine(w,src,line,k,{tessedit_char_whitelist:'0123456789 '});
         const got=r.all.map(c=>findCID(c.text)).find(validCID); if(got) o.cid=fmtCID(got); }
     }
-    const ai=lines.findIndex(l=>/ที่อยู่|ทีอยู่/.test(t(l)));
+    const ADDR_LAB=/ท[ี่]{1,2}\s?[อลo]\s?[ยข][ูุ]?|ที่อ|ทีอ/;
+    const STOP=/ออกบัตร|Issue|หมดอายุ|Expiry|เจ้าพนักงาน/i;
+    let ai=lines.findIndex(l=>/ที่อยู่|ทีอยู่/.test(t(l)));
+    if(ai<0) ai=lines.findIndex(l=>ADDR_LAB.test(t(l).slice(0,8)) && /\d/.test(l.text));
+    if(ai<0){ // ใช้ตำแหน่ง: บรรทัดที่มี "เลขบ้าน/หมู่/ต./อ." ใต้วันเกิด/ศาสนา และเหนือวันออกบัตร
+      const bi=Math.max(lines.findIndex(l=>/Birth|ศาสนา/i.test(l.text)),0), si=lines.findIndex(l=>STOP.test(l.text));
+      ai=lines.findIndex((l,i)=>i>bi&&(si<0||i<si)&&/(\d+\/\d+|หม[ูุ]|[ตอจ]\s?\.[ก-๎])/.test(t(l))); }
     if(ai>=0){
       const AP={_pad:[.25,.2]};
       const a1=await readLine(w,src,lines[ai],k,{...AP}); let txt=a1.text; crops.addr=[a1.img]; let aconf=a1.all[0].conf||0;
       const nx=lines[ai+1];
-      if(nx && !/ออกบัตร|Issue|หมดอายุ|Expiry/i.test(nx.text)){ const a2=await readLine(w,src,nx,k,{...AP}); txt+=' '+a2.text; crops.addr.push(a2.img); aconf=Math.min(aconf,a2.all[0].conf||0); }
-      const p=parseAddr(cleanThai(txt).replace(/.*?(ที่อยู่|ทีอยู่)\s*/,''));
+      if(nx && !STOP.test(nx.text) && !/^\s*\d{1,2}\s/.test(nx.text)){ const a2=await readLine(w,src,nx,k,{...AP}); txt+=' '+a2.text; crops.addr.push(a2.img); aconf=Math.min(aconf,a2.all[0].conf||0); }
+      const p=parseAddr(cleanThai(txt).replace(/.*?(ที่อยู่|ทีอยู่)\s*/,'').replace(/^[^0-9]{0,8}?(?=\d+[\/\d]*\s)/,''));
+      o._addrText=cleanThai(txt);
       for(const [kk,v] of Object.entries(p)) if(v) o[kk]=v;
       if(aconf<80) ['a_no','a_moo','a_soi','a_road'].forEach(x=>low.add(x));
     }
     try{ await snapAddr(o); }catch(e){}
+    try{ await scanAddr(o,(o._addrText||'')+' '+cleanThai(data.text),low); }catch(e){}
+    delete o._addrText;
     // ตำบล/อำเภอ/จังหวัด ที่เข้าคู่กันในฐานข้อมูลที่อยู่ = มั่นใจ · ไม่เข้าคู่ = ให้ตรวจ
     try{ const db=ADDR_DB||{}; if(o.a_tambon||o.a_amphoe||o.a_prov){ const okA=db[o.a_prov]&&db[o.a_prov][o.a_amphoe]&&db[o.a_prov][o.a_amphoe].includes(o.a_tambon);
       if(!okA) ['a_tambon','a_amphoe','a_prov'].forEach(x=>low.add(x)); } }catch(e){}
