@@ -9,11 +9,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
-<link rel="stylesheet" href="form-sheet.css?v=202612271656">
+<link rel="stylesheet" href="form-sheet.css?v=202612271700">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-<script src="config.js?v=202612271656"></script>
-<script src="form-sheet.js?v=202612271656"></script>
+<script src="config.js?v=202612271700"></script>
+<script src="form-sheet.js?v=202612271700"></script>
 <style>
   :root{--navy:#0b2e59;--line:#c9d3e0;--bg:#f3f6fa;--accent:#1d5fbf;--err:#c0392b}
   *{box-sizing:border-box}
@@ -105,7 +105,7 @@
 
 <meta name="theme-color" content="#1d5fbf" id="themeColor">
 <link rel="apple-touch-icon" href="icons/patient-192.png">
-<script src="offline.js?v=202612271656"></script>
+<script src="offline.js?v=202612271700"></script>
 <script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 </head>
 <body>
@@ -367,6 +367,8 @@ $('#sameAddr').onchange=e=>$('#curAddr').style.display=e.target.checked?'none':'
 $('#allergyOpts').onchange=()=>{const on=form.allergy.value==='แพ้';document.querySelectorAll('.allergyDetail').forEach(x=>x.style.display=on?'block':'none');};
 form.signerRole.onchange=()=>$('#relWrap').style.display=form.signerRole.value==='ผู้ให้ข้อมูล'?'block':'none';
 form.addEventListener('input',e=>e.target.classList.remove('ocr','ocrlow','invalid'));
+/* ตรวจเลขบัตรทันทีที่พิมพ์ครบ 13 หลัก (เลขท้ายต้องตรงสูตร) */
+form.cid.addEventListener('input',()=>{ const d=form.cid.value.replace(/\D/g,''); if(d.length===13) form.cid.classList.toggle('invalid',!validCID(d)); });
 
 
 /* ---------- ยศ / คำนำหน้า ---------- */
@@ -687,6 +689,60 @@ function otsu(c){
 function scaled(src,W){const c=document.createElement('canvas');c.width=W;c.height=Math.round(src.height*W/src.width);
   c.getContext('2d').drawImage(src,0,0,c.width,c.height);return c;}
 /* ตัดบรรทัดจากภาพเต็ม ปรับเป็นสีเทา+คอนทราสต์เฉพาะส่วนที่ตัด แล้วขยายให้ตัวอักษรสูง targetH px และเว้นขอบขาว */
+/* ===== เลขบัตรประชาชน: อ่านแบบเน้นความแม่นยำ =====
+   บัตรที่ดัดตรงแล้ว เลขบัตรอยู่ตำแหน่งคงที่ (ขวาบน ใต้หัวบัตร) -> ตัดเฉพาะแถวเลข อ่านหลายแบบ (สีเทา/ขาวดำ × หลายขนาด)
+   รับเฉพาะตัวเลข แล้วโหวต + ตรวจเลขท้าย (check digit) · ถ้าไม่ผ่าน ลองแก้ทีละหลักจากตัวที่อ่านได้ในรอบอื่น */
+function cidRow(src){
+  const W=src.width,H=src.height, x0=Math.round(W*.38), y0=Math.round(H*.05), w=Math.round(W*.5), h=Math.round(H*.16);
+  const c=document.createElement('canvas'); c.width=w; c.height=h; c.getContext('2d').drawImage(src,x0,y0,w,h,0,0,w,h); stretch(toGray(c));
+  const g=c.getContext('2d',{willReadFrequently:true}), d=g.getImageData(0,0,w,h).data, hist=new Array(256).fill(0);
+  for(let i=0;i<d.length;i+=4) hist[d[i]]++;
+  let sum=0; for(let t=0;t<256;t++) sum+=t*hist[t]; let sB=0,wB=0,best=0,th=128;
+  for(let t=0;t<256;t++){ wB+=hist[t]; if(!wB) continue; const wF=w*h-wB; if(!wF) break; sB+=t*hist[t]; const mB=sB/wB,mF=(sum-sB)/wF,v=wB*wF*(mB-mF)**2; if(v>best){best=v;th=t;} }
+  const dark=(x,y)=>d[(y*w+x)*4]<th;
+  const prof=[]; for(let y=0;y<h;y++){ let n=0; for(let x=0;x<w;x++) if(dark(x,y)) n++; prof.push(n/w); }
+  const bands=[]; for(let y=0;y<h;){ if(prof[y]>.03){ let e=y; while(e<h&&prof[e]>.03) e++; if(e-y>=Math.max(3,h*.06)) bands.push([y,e]); y=e; } else y++; }
+  if(!bands.length) return null;
+  const [a,b]=bands.reduce((p,q)=>Math.abs((q[0]+q[1])/2-h*.62)<Math.abs((p[0]+p[1])/2-h*.62)?q:p);
+  const bh=b-a, ya=Math.max(0,a-Math.round(bh*.3)), yb=Math.min(h,b+Math.round(bh*.3));
+  let xa=w,xb=0; for(let x=0;x<w;x++){ let n=0; for(let y=a;y<b;y++) if(dark(x,y)) n++; if(n>1){ if(x<xa) xa=x; xb=x; } }
+  if(xb<=xa) return null; xa=Math.max(0,xa-15); xb=Math.min(w,xb+15);
+  const r=document.createElement('canvas'); r.width=xb-xa; r.height=yb-ya; r.getContext('2d').drawImage(c,xa,ya,r.width,r.height,0,0,r.width,r.height);
+  return {row:r, th};
+}
+function scaleRow(c,targetH,bin,th){
+  const s=targetH/c.height, m=25, o=document.createElement('canvas'); o.width=Math.round(c.width*s)+m*2; o.height=Math.round(c.height*s)+m*2;
+  const g=o.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,o.width,o.height); g.imageSmoothingQuality='high'; g.drawImage(c,m,m,o.width-m*2,o.height-m*2);
+  if(bin){ const im=g.getImageData(0,0,o.width,o.height), d=im.data; for(let i=0;i<d.length;i+=4){ const v=d[i]<th?0:255; d[i]=d[i+1]=d[i+2]=v; } g.putImageData(im,0,0); }
+  return o;
+}
+async function readCIDRow(w,src){
+  const out=[]; const asp=src.width/src.height; if(asp<1.35||asp>1.85) return {cands:out};
+  const R=cidRow(src); if(!R) return {cands:out};
+  await w.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:'0123456789 '});
+  try{ for(const bin of [false,true]) for(const hh of [60,84,110]){
+      const d=(await w.recognize(scaleRow(R.row,hh,bin,R.th))).data; out.push({t:d.text.trim(),conf:d.confidence||0}); } }
+  finally{ await w.setParameters({tessedit_pageseg_mode:'3',tessedit_char_whitelist:''}); }
+  return {cands:out, img:scaleRow(R.row,60,false).toDataURL('image/jpeg',.85)};
+}
+const CONFUSE={'0':'869','1':'74','2':'7','3':'85','4':'19','5':'63','6':'58','7':'12','8':'3690','9':'04'};
+function voteCID(strs){
+  const c13=strs.map(t=>t.replace(/\D/g,'')).filter(t=>t.length===13);
+  const cnt={}; c13.forEach(t=>cnt[t]=(cnt[t]||0)+1);
+  const valid=Object.entries(cnt).filter(([t])=>validCID(t)).sort((a,b)=>b[1]-a[1]);
+  if(valid.length) return {cid:valid[0][0], sure: valid[0][1]>=2 && (valid.length===1||valid[0][1]>valid[1][1]*1.5)};
+  if(!c13.length) return null;
+  const pos=[...Array(13)].map((_,i)=>{ const v={}; c13.forEach(t=>v[t[i]]=(v[t[i]]||0)+1); return Object.entries(v).sort((a,b)=>b[1]-a[1]).map(x=>x[0]); });
+  const base=pos.map(p=>p[0]).join(''); if(validCID(base)) return {cid:base,sure:false};
+  const fixes=new Set();
+  for(let i=0;i<13;i++){ const alts=[...pos[i].slice(1),...(CONFUSE[base[i]]||'')];
+    for(const a of alts){ const t=base.slice(0,i)+a+base.slice(i+1); if(validCID(t)) { fixes.add(t); break; } } }
+  // ถ้าแก้ได้ทางเดียวด้วยหลักที่อ่านได้จริงในรอบอื่น -> ใช้ (แต่ยังให้ตรวจ) · ถ้าแก้ได้หลายทาง -> ไม่เดา
+  const seen=[...fixes].filter(t=>[...t].every((ch,i)=>pos[i].includes(ch)));
+  if(seen.length===1) return {cid:seen[0],sure:false};
+  if(fixes.size===1) return {cid:[...fixes][0],sure:false};
+  return null;
+}
 function cropLine(src,b,k,targetH,padTop,padBot){
   // เผื่อขอบบน-ล่างมาก ๆ เพราะกรอบที่ระบบหาได้มักไม่รวมสระบน/วรรณยุกต์ (ั ิ ี ่ ้ ์) และสระล่าง (ุ ู)
   const h=(b.y1-b.y0)*k, pt=h*(padTop??.55), pb=h*(padBot??.35), px=h*.4;
@@ -904,13 +960,17 @@ async function runOCR(src){
         const en=engNames(data.text); o.fname=fixInitial(fn.x,en.f); o.lname=fixInitial(ln.x,en.l); const sx=same.find(c=>c.nm.sex); if(sx) o.sex=sx.nm.sex;
         if(Math.min(ln.conf||0,fn.conf||0)<82||same.length<2) { low.add('fname'); low.add('lname'); } }
     }
-    if(!o.cid || !validCID(o.cid)){   // อ่านเลขบัตรซ้ำแบบรับเฉพาะตัวเลข
+    // เลขบัตร: อ่านซ้ำทุกครั้งแบบเน้นความแม่น แล้วโหวตรวมกับผลรอบแรก
+    { status('กำลังตรวจเลขบัตรอย่างละเอียด...');
+      const strs=[]; const first=findCID(data.text); if(first) strs.push(first);
+      const rr=await readCIDRow(w,src); rr.cands.forEach(c=>strs.push(c.t)); if(rr.img) crops.cid=rr.img;
       const cl=lines.find(l=>(l.text.match(/\d/g)||[]).length>=9 && !/\d{3,4}\s*-\s*\d{2}\s*-\s*\d{6}/.test(l.text));
       if(cl){ const dw=(cl.words||[]).filter(x=>/[\dๆ๐-๙]/.test(x.text)&&x.bbox);
         const line=dw.length?{text:cl.text,confidence:cl.confidence,words:dw,bbox:{x0:Math.min(...dw.map(x=>x.bbox.x0)),y0:Math.min(...dw.map(x=>x.bbox.y0)),x1:Math.max(...dw.map(x=>x.bbox.x1)),y1:Math.max(...dw.map(x=>x.bbox.y1))}}:cl;
-        const r=await readLine(w,src,line,k,{tessedit_char_whitelist:'0123456789 '});
-        const got=r.all.map(c=>findCID(c.text)).find(validCID); if(got) o.cid=fmtCID(got); }
-    }
+        const r=await readLine(w,src,line,k,{tessedit_char_whitelist:'0123456789 '}); r.all.forEach(c=>strs.push(c.text)); if(!crops.cid) crops.cid=r.img; }
+      if(window.OCR_DEBUG) (window.__ocrDebug=window.__ocrDebug||{}).cid=strs;
+      const v=voteCID(strs);
+      if(v){ o.cid=fmtCID(v.cid); if(!v.sure) low.add('cid'); } else { delete o.cid; low.add('cid'); } }
     const ADDR_LAB=/ท[ี่]{1,2}\s?[อลo]\s?[ยข][ูุ]?|ที่อ|ทีอ/;
     const STOP=/ออกบัตร|Issue|หมดอายุ|Expiry|เจ้าพนักงาน/i;
     let ai=lines.findIndex(l=>/ที่อยู่|ทีอยู่/.test(t(l)));
@@ -954,6 +1014,7 @@ function showCrops(c){
     d.innerHTML=`<div class="note">${label}</div>`+imgs.map(s=>`<img src="${s}" alt="">`).join('');
     afterEl.after(d); };
   add(form.lname.closest('div'), c.name?[c.name]:null, 'ภาพชื่อจากบัตร — เทียบแล้วแก้ไขช่องชื่อ/นามสกุลได้');
+  if(form.cid) add(form.cid.closest('div'), c.cid?[c.cid]:null, 'ภาพเลขบัตรจากบัตร — เทียบทีละหลักให้ตรง');
   add(form.a_prov.closest('div'), c.addr, 'ภาพที่อยู่จากบัตร — เทียบแล้วแก้ไขได้');
 }
 
