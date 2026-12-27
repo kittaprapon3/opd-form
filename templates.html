@@ -6,11 +6,11 @@
 <meta name="robots" content="noindex,nofollow">
 <title>จัดการแบบฟอร์ม — คำขอมีเวชระเบียนผู้ป่วยนอก</title>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="form-sheet.css?v=202612271541">
+<link rel="stylesheet" href="form-sheet.css?v=202612271546">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="config.js?v=202612271541"></script>
-<script src="form-sheet.js?v=202612271541"></script>
+<script src="config.js?v=202612271546"></script>
+<script src="form-sheet.js?v=202612271546"></script>
 <style>
   :root{--navy:#0b2e59;--line:#d5dde8;--bg:#f3f6fa;--accent:#1d5fbf;--err:#c0392b;--ok:#0f7a4a}
   *{box-sizing:border-box}
@@ -68,6 +68,16 @@
   <a href="desk.html">← หน้าหลัก</a>
 </header>
 <main>
+  <div id="pinBox" class="card" style="display:none;max-width:420px;margin:60px auto;text-align:center">
+    <div style="font-size:40px">🔒</div>
+    <h2 style="margin:6px 0">ใส่รหัสก่อนเข้าแก้ไขแบบฟอร์ม</h2>
+    <div class="meta" style="margin-bottom:12px">เฉพาะผู้ดูแลระบบ</div>
+    <form id="pinForm" style="display:flex;gap:8px;justify-content:center">
+      <input id="pinIn" type="password" inputmode="numeric" autocomplete="off" aria-label="รหัส" style="font-size:20px;padding:8px 12px;width:200px;text-align:center;letter-spacing:4px">
+      <button class="primary" id="pinGo">เข้า</button>
+    </form>
+    <div class="msg" id="pinMsg" style="margin-top:10px"></div>
+  </div>
   <div class="msg" id="gmsg"></div>
 
   <div id="home" style="display:none">
@@ -141,8 +151,20 @@ let sb=null, ME=null, pdfDoc=null, pdfName='', ED=null;   // ED = {tpl, fields, 
   if(!session) return msg($('#gmsg'),'กรุณาเข้าสู่ระบบที่หน้าเจ้าหน้าที่ก่อน แล้วกลับมาหน้านี้');
   const {data:ok}=await sb.rpc('is_staff'); if(!ok) return msg($('#gmsg'),'บัญชีนี้ไม่มีสิทธิ์');
   ME=session.user.email; $('#who').textContent=ME;
+  // ล็อกด้วยรหัสก่อนเข้า (ตรวจที่เซิร์ฟเวอร์ ไม่เก็บรหัสในหน้าเว็บ) · ผ่านแล้วจำไว้จนปิดแท็บ
+  let unlocked=false; try{ unlocked=sessionStorage.getItem('tplUnlock')==='1'; }catch(e){}
+  if(!unlocked){ $('#pinBox').style.display='block'; setTimeout(()=>$('#pinIn').focus(),50); return; }
   $('#home').style.display='block'; loadList();
 })();
+$('#pinForm').onsubmit=async e=>{
+  e.preventDefault(); const b=$('#pinGo'); b.disabled=true; msg($('#pinMsg'),'');
+  const {data,error}=await sb.rpc('verify_pin',{p_key:'templates',p_pin:$('#pinIn').value.trim()});
+  b.disabled=false;
+  if(error) return msg($('#pinMsg'),error.message);
+  if(!data){ $('#pinIn').value=''; $('#pinIn').focus(); return msg($('#pinMsg'),'รหัสไม่ถูกต้อง'); }
+  try{ sessionStorage.setItem('tplUnlock','1'); }catch(e){}
+  $('#pinBox').style.display='none'; $('#home').style.display='block'; loadList();
+};
 
 async function loadList(){
   const {data,error}=await sb.from('form_templates').select('id,name,source_file,source_page,is_active,created_at,created_by').order('created_at',{ascending:false});

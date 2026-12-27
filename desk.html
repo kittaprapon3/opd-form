@@ -6,12 +6,12 @@
 <meta name="robots" content="noindex,nofollow">
 <title>งานเวชระเบียนวันนี้ — รพ.</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="form-sheet.css?v=202612271541">
+<link rel="stylesheet" href="form-sheet.css?v=202612271546">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
-<script src="config.js?v=202612271541"></script>
+<script src="config.js?v=202612271546"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-<script src="form-sheet.js?v=202612271541"></script>
+<script src="form-sheet.js?v=202612271546"></script>
 <style>
   :root{--ac:#0f766e;--ink:#18212f;--mut:#667085;--line:#e7eaee;--bg:#f6f7f9;--red:#b42318}
   *{box-sizing:border-box}
@@ -215,7 +215,7 @@ $('#lf').onsubmit=async e=>{
   if(error) return $('#lmsg').textContent='ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง';
   $('#pw').value=''; enter(data.session);
 };
-$('#logout').onclick=()=>{ if(confirm('ออกจากระบบ?')) sb.auth.signOut(); };
+$('#logout').onclick=()=>{ if(confirm('ออกจากระบบ?')){ try{ sessionStorage.removeItem('tplUnlock'); }catch(e){} sb.auth.signOut(); } };
 async function enter(session){
   const {data:ok}=await sb.rpc('is_staff');
   if(!ok){ await sb.auth.signOut(); showLogin(); return $('#lmsg').textContent='บัญชีนี้ยังไม่ได้รับสิทธิ์เจ้าหน้าที่'; }
