@@ -12,7 +12,8 @@
 <title>วัด V/S — เจ้าหน้าที่ข้างผู้ป่วย</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=202612271718"></script>
+<script src="config.js?v=202612271819"></script>
+<script src="actor.js?v=202612271819"></script>
 <style>
   :root{--ac:#0f766e;--ink:#18212f;--mut:#667085;--line:#e7eaee;--bg:#f6f7f9;--red:#b42318}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -69,7 +70,7 @@
 <link rel="manifest" href="manifest-vs.json">
 <meta name="theme-color" content="#0f766e">
 <link rel="apple-touch-icon" href="icons/vs-192.png">
-<script src="offline.js?v=202612271718"></script>
+<script src="offline.js?v=202612271819"></script>
 <script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 </head>
 <body>
@@ -168,13 +169,14 @@ async function enter(session,cachedMe){
     else if(!ok){ await sb.auth.signOut(); show('vLogin'); return $('#lmsg').textContent='บัญชีนี้ยังไม่ได้รับสิทธิ์เจ้าหน้าที่'; }
     else { me={email:session.user.email}; try{ const {data}=await sb.rpc('my_profile'); if(data&&data[0]) me=data[0]; }catch(e){} OFF.put('kv',me,'vsmMe').catch(()=>{}); }
   }
-  $('#who').textContent=[me.unit_name,'วัด V/S'].filter(Boolean).join(' · ');
-  $('#me').textContent=(me.name||me.email||'?').replace(/^[^ ]*\s*/,'').slice(0,2)||'?';
-  $('#me').title=(me.name||me.email)+' · แตะเพื่อออกจากระบบ';
+  await Actor.require(me.email||'', session?sb:null); me.name=Actor.name;
+  $('#who').textContent=[Actor.UNIT,'วัด V/S'].join(' · ');
+  $('#me').textContent=(Actor.get()||{}).fname?Actor.get().fname.slice(0,2):'?';
+  $('#me').title=Actor.name+' · แตะเพื่อเปลี่ยนผู้ใช้/ออกจากระบบ';
   show('vList'); await load();
   clearInterval(timer); timer=setInterval(()=>{ if(!document.hidden&&!$('#vList').classList.contains('hide')) load(); },20000);
 }
-$('#me').onclick=async()=>{ const c=await OFF.counts(); if(confirm((c.vitals+c.reqs?`ยังมีข้อมูลรอส่ง ${c.vitals+c.reqs} รายการ จะส่งได้เมื่อเข้าสู่ระบบอีกครั้ง\n`:'')+'ออกจากระบบ?')){ OFF.del('kv','vsmRows').catch(()=>{}); OFF.del('kv','vsmMe').catch(()=>{}); sb.auth.signOut(); show('vLogin'); } };
+$('#me').onclick=async()=>{ if(confirm('เปลี่ยนผู้ปฏิบัติงาน (ยศ ชื่อ สกุล)?\nกด "ยกเลิก" เพื่อเลือกออกจากระบบ')){ const a=await Actor.change(); $('#me').textContent=a.fname.slice(0,2); return; } const c=await OFF.counts(); if(confirm((c.vitals+c.reqs?`ยังมีข้อมูลรอส่ง ${c.vitals+c.reqs} รายการ จะส่งได้เมื่อเข้าสู่ระบบอีกครั้ง\n`:'')+'ออกจากระบบ?')){ OFF.del('kv','vsmRows').catch(()=>{}); OFF.del('kv','vsmMe').catch(()=>{}); Actor.clear(); sb.auth.signOut(); show('vLogin'); } };
 
 /* ---------- รายชื่อ ---------- */
 let srvRows=[], offlineList=false;
@@ -265,12 +267,12 @@ $('#send').onclick=async()=>{
   if(!Object.values(o).some(v=>v!=null)) return $('#fErr').textContent='ยังไม่ได้กรอกค่า V/S';
   $('#send').disabled=true; $('#fErr').textContent='';
   const local=String(cur.id).startsWith('local:');
-  const toQueue=async()=>{ const cid=await OFF.queueVitals({cid:curPend?curPend.cid:undefined,request_id:local?null:cur.id,req_cid:local?cur._local:null,name:cur.fullname,data:o});
+  const toQueue=async()=>{ const cid=await OFF.queueVitals({cid:curPend?curPend.cid:undefined,request_id:local?null:cur.id,req_cid:local?cur._local:null,name:cur.fullname,data:{...o,measured_by:Actor.name}});
     last={queued:cid,name:cur.fullname}; $('#send').disabled=false;
     toast((curPend?'แก้ไขแล้ว · ':'')+'บันทึก V/S ของ '+cur.fullname+' ไว้ในเครื่อง · จะส่งเองเมื่อเน็ตกลับมา',!curPend); show('vList'); await mergeLocal(); render(); };
   if(curPend||local||(!navigator.onLine&&!curV)) return toQueue();
   const cid=OFF.uid();
-  let res; try{ res=await (curV?sb.from('vitals').update(o).eq('id',curV.id).select().single():sb.from('vitals').insert({...o,request_id:cur.id,client_id:cid}).select().single()); }catch(e){ res={error:e}; }
+  let res; try{ res=await (curV?sb.from('vitals').update({...o,updated_by:Actor.name}).eq('id',curV.id).select().single():sb.from('vitals').insert({...o,measured_by:Actor.name,request_id:cur.id,client_id:cid}).select().single()); }catch(e){ res={error:e}; }
   if(res.error&&OFF.isNet(res.error)&&!curV) return toQueue();
   $('#send').disabled=false;
   if(res.error) return $('#fErr').textContent=(OFF.isNet(res.error)?'ไม่มีอินเทอร์เน็ต · แก้ไขค่าที่ส่งแล้วต้องใช้เน็ต':'ส่งไม่สำเร็จ: '+res.error.message);

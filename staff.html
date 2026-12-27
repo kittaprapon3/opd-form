@@ -8,11 +8,12 @@
 <meta name="robots" content="noindex,nofollow">
 <title>เจ้าหน้าที่ — คำขอมีเวชระเบียนผู้ป่วยนอก</title>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="form-sheet.css?v=202612271718">
+<link rel="stylesheet" href="form-sheet.css?v=202612271819">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
-<script src="config.js?v=202612271718"></script>
-<script src="form-sheet.js?v=202612271718"></script>
+<script src="config.js?v=202612271819"></script>
+<script src="actor.js?v=202612271819"></script>
+<script src="form-sheet.js?v=202612271819"></script>
 <style>
   :root{--navy:#0b2e59;--line:#d5dde8;--bg:#f3f6fa;--accent:#1d5fbf;--err:#c0392b;--ok:#0f7a4a}
   *{box-sizing:border-box}
@@ -100,7 +101,7 @@
 <body>
 <header>
   <h1>คำขอมีเวชระเบียนผู้ป่วยนอก — เจ้าหน้าที่</h1>
-  <span class="who" id="who"></span>
+  <span class="who" id="who"></span><span id="actChip"></span>
   <a class="ghost" id="deskLink" href="desk.html" style="padding:8px 14px;border-radius:7px;font-weight:600;text-decoration:none;background:#14a3a3;color:#fff">← หน้าหลัก</a>
   <a class="ghost" id="vsLink" href="vs.html" style="display:none;padding:8px 14px;border-radius:7px;font-weight:600;text-decoration:none;background:rgba(255,255,255,.15);color:#fff">🩺 หน้า V/S</a>
   <a class="ghost" id="tplLink" href="templates.html" style="display:none;padding:8px 14px;border-radius:7px;font-weight:600;text-decoration:none;background:rgba(255,255,255,.15);color:#fff">📄 จัดการแบบฟอร์ม</a>
@@ -259,7 +260,7 @@ let ME={email:'',name:''};
 
 function showMe(){ $('#who').textContent=[ME.name,ME.unit_name,ME.email].filter(Boolean).join(' · '); }
 function openNameDlg(first){ $('#myName').value=ME.name||''; $('#myUnit').value=ME.unit_name||''; $('#mySnc').value=ME.snc||''; msg($('#nameMsg'),first?'กรุณาตั้งชื่อผู้พิมพ์ก่อนใช้งาน':'' ,'info'); $('#nameDlg').style.display='flex'; setTimeout(()=>$('#myName').focus(),50); }
-$('#editName').onclick=()=>openNameDlg(false);
+$('#editName').onclick=()=>Actor.change();
 $('#nameCancel').onclick=()=>$('#nameDlg').style.display='none';
 $('#nameSave').onclick=async()=>{
   const v=$('#myName').value.trim(); if(!v) return msg($('#nameMsg'),'กรุณาใส่ชื่อ');
@@ -277,7 +278,7 @@ $('#lf').onsubmit=async e=>{
   if(error) return msg($('#lmsg'),'เข้าสู่ระบบไม่สำเร็จ: อีเมลหรือรหัสผ่านไม่ถูกต้อง');
   $('#pw').value=''; enter(data.session);
 };
-$('#logout').onclick=()=>sb.auth.signOut();
+$('#logout').onclick=()=>{ Actor.clear(); sb.auth.signOut(); };
 
 async function enter(session){
   const {data:ok,error:se}=await sb.rpc('is_staff');
@@ -286,8 +287,9 @@ async function enter(session){
   $('#login').style.display='none'; $('#app').style.display='block'; $('#logout').style.display='';
   ME={email:session.user.email,name:''};
   try{ const {data}=await sb.rpc('my_profile'); if(data&&data[0]) ME=data[0]; }catch(e){}
-  showMe(); $('#editName').style.display=''; $('#tplLink').style.display=''; $('#vsLink').style.display='';
-  if(!ME.name) openNameDlg(true);
+  await Actor.require(session.user.email,sb); ME.name=Actor.name; ME.unit_name=Actor.UNIT; ME.snc=Actor.SNC;
+  Actor.onchange=()=>{ ME.name=Actor.name; showMe(); if(cur) drawSheet(); };
+  showMe(); $('#tplLink').style.display=''; $('#vsLink').style.display=''; Actor.chip($('#actChip'));
   try{ const oid=new URLSearchParams(location.search).get('open'); if(oid){ history.replaceState(null,'',location.pathname); setTimeout(()=>openDetail(oid),300); } }catch(e){}
   await load(true);
   clearInterval(timer); timer=setInterval(()=>{ if($('#detail').style.display!=='block') load(); },30000);
@@ -369,17 +371,17 @@ $('#dClose').onclick=()=>{ $('#detail').style.display='none'; cur=null; };
 document.addEventListener('keydown',e=>{ if(e.key!=='Escape') return; if($('#editDlg').style.display==='block') return closeEdit(); if(cur) $('#dClose').click(); });
 $('#dSave').onclick=async()=>{
   const b=$('#dSave'); b.disabled=true;
-  const upd={hn:$('#dHn').value.trim()||null,opd_no:$('#dOpd').value.trim()||null,status:$('#dStatus').value,note:$('#dNote').value.trim()||null};
+  const upd={hn:$('#dHn').value.trim()||null,opd_no:$('#dOpd').value.trim()||null,status:$('#dStatus').value,note:$('#dNote').value.trim()||null,updated_by:Actor.name};
   if(upd.status==='ออก HN แล้ว'&&!upd.hn){ b.disabled=false; return $('#dSaved').textContent='กรุณาใส่ HN ก่อน'; }
   const {error}=await sb.from('requests').update(upd).eq('id',cur.id);
   b.disabled=false;
   if(error) return $('#dSaved').textContent='บันทึกไม่สำเร็จ: '+error.message;
   Object.assign(cur,upd); $('#dSaved').textContent='บันทึกแล้ว ✓'; load();
 };
-async function logPrint(){ try{ await sb.rpc('mark_printed',{p_id:cur.id}); }catch(e){} }
-$('#dPrint').onclick=()=>{ if(!ME.name) return openNameDlg(true); drawSheet(); logPrint(); setTimeout(()=>window.print(),50); };
+async function logPrint(){ try{ await sb.rpc('mark_printed',{p_id:cur.id,p_by:Actor.name}); }catch(e){} }
+$('#dPrint').onclick=()=>{ if(!Actor.name) return Actor.change(); drawSheet(); logPrint(); setTimeout(()=>window.print(),50); };
 $('#dPdf').onclick=async()=>{
-  if(!ME.name) return openNameDlg(true);
+  if(!Actor.name) return Actor.change();
   const b=$('#dPdf'); b.disabled=true; drawSheet(); logPrint();
   try{ (await FormSheet.pdf(curItems,null,curTpl)).save(`${cur.ref}_${(cur.fullname||'').replace(/[\\/:*?"<>|\s]+/g,'_')}.pdf`); }
   catch(e){ alert('สร้าง PDF ไม่สำเร็จ: '+e.message); }
@@ -433,7 +435,7 @@ $('#eSave').onclick=async()=>{
   if(v.dob){ const b=new Date(v.dob), n=new Date(cur.created_at); let a=n.getFullYear()-b.getFullYear(); if(n.getMonth()<b.getMonth()||(n.getMonth()===b.getMonth()&&n.getDate()<b.getDate())) a--; if(!isNaN(a)) v.age=String(a); }
   if(v.allergy!=='แพ้'){ v.drug=''; v.reaction=''; }
   const b=$('#eSave'); b.disabled=true; b.textContent='กำลังบันทึก...';
-  const {error}=await sb.rpc('update_request_data',{p_id:cur.id,p_data:v});
+  const {error}=await sb.rpc('update_request_data',{p_id:cur.id,p_data:v,p_by:Actor.name});
   b.disabled=false; b.textContent='💾 บันทึกการแก้ไข';
   if(error) return msg($('#eMsg'),'บันทึกไม่สำเร็จ: '+error.message);
   closeEdit(); await openDetail(cur.id); load(); $('#dSaved').textContent='แก้ไขข้อมูลคนไข้แล้ว ✓';
@@ -507,7 +509,7 @@ $('#vSave').onclick=async()=>{
   if((o.sbp==null)!==(o.dbp==null)) return msg($('#vMsg'),'กรอกความดันให้ครบทั้งตัวบนและตัวล่าง');
   if(!Object.values(o).some(v=>v!=null)) return msg($('#vMsg'),'ยังไม่ได้กรอกข้อมูล V/S');
   $('#vSave').disabled=true;
-  const q=vsCur? sb.from('vitals').update(o).eq('id',vsCur.id).select().single() : sb.from('vitals').insert({...o,request_id:cur.id}).select().single();
+  const q=vsCur? sb.from('vitals').update({...o,updated_by:Actor.name}).eq('id',vsCur.id).select().single() : sb.from('vitals').insert({...o,measured_by:Actor.name,request_id:cur.id}).select().single();
   const {data,error}=await q; $('#vSave').disabled=false;
   if(error) return msg($('#vMsg'),'บันทึกไม่สำเร็จ: '+error.message);
   vsFill(data); msg($('#vMsg'),'✓ บันทึก V/S แล้ว ดูรวมได้ที่หน้า V/S','info');

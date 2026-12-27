@@ -9,7 +9,8 @@
 <title>หน้า V/S — เวชระเบียนผู้ป่วยนอก</title>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=202612271718"></script>
+<script src="config.js?v=202612271819"></script>
+<script src="actor.js?v=202612271819"></script>
 <style>
   :root{--navy:#0b2e59;--line:#d5dde8;--bg:#f3f6fa;--accent:#1d5fbf;--ok:#0f7a4a;--red:#b3261e}
   *{box-sizing:border-box}
@@ -80,7 +81,7 @@
 <body>
 <header>
   <h1>🩺 หน้า V/S — สัญญาณชีพผู้รับบริการ</h1>
-  <span class="who" id="who"></span>
+  <span class="who" id="who"></span><span id="actChip"></span>
   <a href="desk.html" id="back" style="display:none">← หน้าหลัก</a>
   <button class="ghost" id="logout" style="display:none">ออกจากระบบ</button>
 </header>
@@ -186,14 +187,15 @@ $('#lf').onsubmit=async e=>{
   if(error) return msg($('#lmsg'),'เข้าสู่ระบบไม่สำเร็จ: อีเมลหรือรหัสผ่านไม่ถูกต้อง');
   $('#pw').value=''; enter(data.session);
 };
-$('#logout').onclick=()=>sb.auth.signOut();
+$('#logout').onclick=()=>{ Actor.clear(); sb.auth.signOut(); };
 async function enter(session){
   const {data:ok,error:se}=await sb.rpc('is_staff');
   if(se){ $('#login').style.display='none'; $('#app').style.display='block'; return msg($('#amsg'),'ไม่มีอินเทอร์เน็ต · หน้านี้ต้องใช้เน็ต (เมนู "รับคำขอ" และ "วัด V/S" ใช้ได้ตอนไม่มีเน็ต)'); }
   if(!ok){ await sb.auth.signOut(); showLogin(); return msg($('#lmsg'),'บัญชีนี้ไม่มีสิทธิ์เข้าใช้งาน'); }
   $('#login').style.display='none'; $('#app').style.display='block'; $('#logout').style.display=''; $('#back').style.display='';
   let me={email:session.user.email}; try{ const {data}=await sb.rpc('my_profile'); if(data&&data[0]) me=data[0]; }catch(e){}
-  $('#who').textContent=[me.name,me.unit_name,me.email].filter(Boolean).join(' · ');
+  await Actor.require(session.user.email,sb); Actor.chip($('#actChip'));
+  $('#who').textContent=[Actor.UNIT,me.email].filter(Boolean).join(' · ');
   await load();
   clearInterval(timer); timer=setInterval(()=>{ if($('#hist').style.display!=='block'&&$('#ent').style.display!=='block') load(); },30000);
 }
@@ -322,7 +324,7 @@ $('#vSave').onclick=async()=>{
   if((o.sbp==null)!==(o.dbp==null)) return msg($('#eMsg'),'กรอกความดันให้ครบทั้งตัวบนและตัวล่าง');
   if(!Object.values(o).some(v=>v!=null)) return msg($('#eMsg'),'ยังไม่ได้กรอกข้อมูล V/S');
   $('#vSave').disabled=true;
-  const {data,error}=await (eCur? sb.from('vitals').update(o).eq('id',eCur.id).select().single() : sb.from('vitals').insert({...o,request_id:ePat.id}).select().single());
+  const {data,error}=await (eCur? sb.from('vitals').update({...o,updated_by:Actor.name}).eq('id',eCur.id).select().single() : sb.from('vitals').insert({...o,measured_by:Actor.name,request_id:ePat.id}).select().single());
   $('#vSave').disabled=false;
   if(error) return msg($('#eMsg'),'บันทึกไม่สำเร็จ: '+error.message);
   vsFill(data); msg($('#eMsg'),'✓ บันทึกแล้ว','info'); load();
