@@ -9,8 +9,8 @@
 <title>หน้า V/S — เวชระเบียนผู้ป่วยนอก</title>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=202612271900"></script>
-<script src="actor.js?v=202612271900"></script>
+<script src="config.js?v=202612271904"></script>
+<script src="actor.js?v=202612271904"></script>
 <style>
   :root{--navy:#0b2e59;--line:#d5dde8;--bg:#f3f6fa;--accent:#1d5fbf;--ok:#0f7a4a;--red:#b3261e}
   *{box-sizing:border-box}
@@ -321,6 +321,7 @@ $('#vSave').onclick=async()=>{
   const o=vsRead();
   for(const k of VS_NUM){ if(o[k]==null) continue; const [a,b]=VS_RANGE[k];
     if(isNaN(o[k])||o[k]<a||o[k]>b) return msg($('#eMsg'),`${VS_NAME[k]} ไม่ถูกต้อง (ต้องอยู่ระหว่าง ${a}–${b})`); }
+  { const miss=[...VS_NUM,'alcohol','smoking'].filter(k=>o[k]==null||o[k]==='').map(k=>({alcohol:'ดื่มสุรา',smoking:'สูบบุหรี่'})[k]||VS_NAME[k]||k); if(miss.length) return msg($('#eMsg'),'กรอกให้ครบทุกช่อง (พยาบาลกรอก): '+miss.join(', ')); }
   if((o.sbp==null)!==(o.dbp==null)) return msg($('#eMsg'),'กรอกความดันให้ครบทั้งตัวบนและตัวล่าง');
   if(!Object.values(o).some(v=>v!=null)) return msg($('#eMsg'),'ยังไม่ได้กรอกข้อมูล V/S');
   $('#vSave').disabled=true;
