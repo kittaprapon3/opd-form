@@ -3,7 +3,7 @@
    - หน้าเว็บ (HTML): ใช้ของใหม่จากเน็ตก่อน ถ้าไม่มีเน็ตใช้ของที่เก็บไว้
    - ไฟล์ประกอบ/ไลบรารี: ใช้ของในเครื่องก่อน แล้วอัปเดตเบื้องหลัง
    - ข้อมูล Supabase: ไม่เก็บ (ผ่านเน็ตเสมอ) */
-const VERSION='202612271707';
+const VERSION='202612271718';
 const CACHE='opd-'+VERSION;
 const SHELL=['./','index.html','desk.html','vsm.html','vs.html','staff.html','sign.html','templates.html','qr.html',
   'config.js','form-sheet.js','form-sheet.css','offline.js','form-bg.png','thai-address.json',
