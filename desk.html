@@ -8,12 +8,12 @@
 <meta name="robots" content="noindex,nofollow">
 <title>งานเวชระเบียนวันนี้ — รพ.</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="form-sheet.css?v=202612271606">
+<link rel="stylesheet" href="form-sheet.css?v=202612271614">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
-<script src="config.js?v=202612271606"></script>
+<script src="config.js?v=202612271614"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-<script src="form-sheet.js?v=202612271606"></script>
+<script src="form-sheet.js?v=202612271614"></script>
 <style>
   :root{--ac:#0f766e;--ink:#18212f;--mut:#667085;--line:#e7eaee;--bg:#f6f7f9;--red:#b42318}
   *{box-sizing:border-box}
@@ -28,7 +28,7 @@
   .shell{display:flex;height:100vh}
   nav.rail{width:84px;flex:none;background:#101828;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 0}
   .logo{width:36px;height:36px;border-radius:9px;background:var(--ac);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;margin-bottom:10px}
-  .ri{width:72px;padding:8px 0 6px;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:3px;color:#b4bccb;text-decoration:none;font-size:11px;line-height:1.2;text-align:center}
+  .ri{width:72px;padding:6px 0 5px;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:3px;color:#b4bccb;text-decoration:none;font-size:11px;line-height:1.2;text-align:center}
   .ri.on{background:#1d2939;color:#fff}
   .lc{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px}
   .lc .qr{width:132px;height:132px;align-self:center}
@@ -113,6 +113,8 @@
   <nav class="rail" aria-label="เมนูหลัก">
     <div class="logo">OPD</div>
     <a class="ri" href="#today" data-v="today"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 14h4"/></svg><span>งานวันนี้</span></a>
+    <a class="ri" href="#req" data-v="req"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h4M7 14h7M15 10h2"/></svg><span>รับคำขอ</span></a>
+    <a class="ri" href="#vsm" data-v="vsm"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/></svg><span>วัด V/S</span></a>
     <a class="ri" href="#vs" data-v="vs"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg><span>สรุป V/S</span></a>
     <a class="ri" href="#all" data-v="all"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>คำขอทั้งหมด</span></a>
     <a class="ri" href="#links" data-v="links"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3M21 14v7h-7"/></svg><span>ลิงก์ / QR</span></a>
@@ -209,7 +211,8 @@ let sb=null, ME={}, rows=[], tab='all', selId=null, cur=null, curTpl=FormSheet.B
   sb=window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY);
   $('#day').value=new Date(Date.now()+7*3600e3).toISOString().slice(0,10);
   const {data:{session}}=await sb.auth.getSession();
-  session?enter(session):showLogin();
+  let hasMe=false; try{ hasMe=!!localStorage.getItem('deskMe'); }catch(e){}
+  session?enter(session):(!navigator.onLine&&hasMe?enter(null):showLogin());
   sb.auth.onAuthStateChange(ev=>{ if(ev==='SIGNED_OUT') showLogin(); });
 })();
 function showLogin(){ clearInterval(timer); $('#app').classList.add('hide'); $('#vLogin').classList.remove('hide'); }
@@ -221,11 +224,16 @@ $('#lf').onsubmit=async e=>{
   if(error) return $('#lmsg').textContent='ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง';
   $('#pw').value=''; enter(data.session);
 };
-$('#logout').onclick=()=>{ if(confirm('ออกจากระบบ?')){ try{ sessionStorage.removeItem('tplUnlock'); }catch(e){} sb.auth.signOut(); } };
+$('#logout').onclick=()=>{ if(confirm('ออกจากระบบ?')){ try{ sessionStorage.removeItem('tplUnlock'); localStorage.removeItem('deskMe'); }catch(e){} sb.auth.signOut(); } };
+const _net=e=>!navigator.onLine||/fetch|network|load failed/i.test(String((e&&e.message)||e||''));
 async function enter(session){
-  const {data:ok}=await sb.rpc('is_staff');
-  if(!ok){ await sb.auth.signOut(); showLogin(); return $('#lmsg').textContent='บัญชีนี้ยังไม่ได้รับสิทธิ์เจ้าหน้าที่'; }
-  ME={email:session.user.email}; try{ const {data}=await sb.rpc('my_profile'); if(data&&data[0]) ME=data[0]; }catch(e){}
+  let cached=null; try{ cached=JSON.parse(localStorage.getItem('deskMe')||'null'); }catch(e){}
+  let ok=false, se=null;
+  if(session){ try{ ({data:ok,error:se}=await sb.rpc('is_staff')); }catch(e){ se=e; } }
+  if(session&&!se&&!ok){ await sb.auth.signOut(); showLogin(); return $('#lmsg').textContent='บัญชีนี้ยังไม่ได้รับสิทธิ์เจ้าหน้าที่'; }
+  if(!session||se){ if(!cached){ showLogin(); return $('#lmsg').textContent='ไม่มีอินเทอร์เน็ต · เข้าสู่ระบบครั้งแรกต้องใช้เน็ต'; } ME=cached; }
+  else { ME={email:session.user.email}; try{ const {data}=await sb.rpc('my_profile'); if(data&&data[0]) ME=data[0]; }catch(e){} try{ localStorage.setItem('deskMe',JSON.stringify(ME)); }catch(e){} }
+  if(!navigator.onLine&&(!location.hash||location.hash==='#today')) location.hash='#req';
   showMe(); $('#vLogin').classList.add('hide'); $('#app').classList.remove('hide');
   if(!ME.name) openMe(true);
   await load();
@@ -251,7 +259,7 @@ async function load(quiet){
   if(term) q=q.or(`fullname.ilike.*${term}*,ref.ilike.*${term}*,hn.ilike.*${term}*,opd_no.ilike.*${term}*`);
   else { const [a,b]=dayRange($('#day').value); q=q.gte('created_at',a).lt('created_at',b); }
   const {data,error}=await q;
-  if(error){ if(/JWT|auth/i.test(error.message)) return showLogin(); return $('#amsg').textContent='โหลดข้อมูลไม่สำเร็จ: '+error.message; }
+  if(error){ if(_net(error)) return $('#amsg').textContent='ไม่มีอินเทอร์เน็ต · งานวันนี้ต้องใช้เน็ต ระหว่างนี้ใช้เมนู "รับคำขอ" หรือ "วัด V/S" ได้ (ข้อมูลจะส่งเองเมื่อเน็ตกลับมา)'; if(/JWT|auth/i.test(error.message)) return showLogin(); return $('#amsg').textContent='โหลดข้อมูลไม่สำเร็จ: '+error.message; }
   $('#amsg').textContent=''; rows=data; render();
   $('#upd').textContent='· ล่าสุด '+new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
   if(selId&&quiet&&cur){ const r=rows.find(x=>x.id===selId); if(r&&(r.vitals||[]).length!==(cur._vn||0)) openDetail(selId,true); }
@@ -365,7 +373,7 @@ $('#pPdf').onclick=async()=>{
 
 /* ---------- เมนูซ้าย: สลับหน้าในแอปเดียว (#today #vs #all #links #tpl) ---------- */
 const BASE=location.href.replace(/[^/]*$/,'');
-const VIEWS={vs:['สรุป V/S','ผลการวัดทุกคน ค้นหาย้อนหลัง Excel','vs.html'],all:['คำขอทั้งหมด','ค้นหาทุกสถานะ แก้ข้อมูลผู้ป่วย Excel ประวัติการพิมพ์','staff.html'],tpl:['ตั้งค่าแบบฟอร์ม','อัปโหลดแบบฟอร์มใหม่ ปรับตำแหน่งช่อง','templates.html']};
+const VIEWS={req:['รับคำขอ (หน้าคนไข้)','กรอกแทนคนไข้ เสียบบัตร เซ็นชื่อ · ใช้ได้ตอนไม่มีเน็ต','index.html'],vsm:['วัด V/S','กรอก V/S ส่งเข้าระบบ · ใช้ได้ตอนไม่มีเน็ต','vsm.html'],vs:['สรุป V/S','ผลการวัดทุกคน ค้นหาย้อนหลัง Excel','vs.html'],all:['คำขอทั้งหมด','ค้นหาทุกสถานะ แก้ข้อมูลผู้ป่วย Excel ประวัติการพิมพ์','staff.html'],tpl:['ตั้งค่าแบบฟอร์ม','อัปโหลดแบบฟอร์มใหม่ ปรับตำแหน่งช่อง','templates.html']};
 const frames={};
 function route(){
   const v=(location.hash||'#today').slice(1).split('?')[0];
@@ -376,7 +384,7 @@ function route(){
   if(view==='frame'){
     const [t,sub,src]=VIEWS[v]; $('#fTitle').textContent=t; $('#fSub').textContent=sub;
     const extra=(location.hash.split('?')[1]||'');
-    if(!frames[v]||extra){ if(frames[v]) frames[v].remove(); const f=document.createElement('iframe'); f.className='fr'; f.title=t; f.src=src+(extra?'?'+extra:''); $('#frames').appendChild(f); frames[v]=f;
+    if(!frames[v]||extra){ if(frames[v]) frames[v].remove(); const f=document.createElement('iframe'); f.className='fr'; f.title=t; f.setAttribute('allow','local-network-access; local-network'); f.src=src+(extra?'?'+extra:''); $('#frames').appendChild(f); frames[v]=f;
       if(extra) history.replaceState(null,'','#'+v); }
   }
   if(view==='today'&&rows.length) load(true);
