@@ -9,11 +9,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
-<link rel="stylesheet" href="form-sheet.css?v=202612271847">
+<link rel="stylesheet" href="form-sheet.css?v=202612271900">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-<script src="config.js?v=202612271847"></script>
-<script src="form-sheet.js?v=202612271847"></script>
+<script src="config.js?v=202612271900"></script>
+<script src="form-sheet.js?v=202612271900"></script>
 <style>
   :root{--navy:#0b2e59;--line:#c9d3e0;--bg:#f3f6fa;--accent:#1d5fbf;--err:#c0392b}
   *{box-sizing:border-box}
@@ -34,6 +34,7 @@
   .dobrow select{padding:9px 6px}
   input:focus,select:focus{outline:2px solid #9cc0f5;border-color:var(--accent)}
   .invalid{border-color:var(--err)!important;background:#fff6f5!important}
+  #maritalBox.invalid,#bloodBox.invalid{outline:2px solid var(--err);outline-offset:4px;border-radius:8px}
   .ocr{background:#fff8d6!important;border-color:#e0b100!important}
   .ocrlow{background:#ffedd5!important;border-color:#ea580c!important;box-shadow:0 0 0 2px rgba(234,88,12,.25)}
   #openCam,#camNote{display:none}
@@ -113,7 +114,7 @@
 
 <meta name="theme-color" content="#1d5fbf" id="themeColor">
 <link rel="apple-touch-icon" href="icons/patient-192.png">
-<script src="offline.js?v=202612271847"></script>
+<script src="offline.js?v=202612271900"></script>
 <script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 </head>
 <body>
@@ -143,10 +144,10 @@
         <span class="dobrow"><select id="dobD" required aria-label="วันที่"><option value="">วันที่</option></select><select id="dobM" required aria-label="เดือน"><option value="">เดือน</option></select><select id="dobY" required aria-label="ปี พ.ศ."><option value="">ปี พ.ศ.</option></select></span>
         <input type="hidden" name="dob"></div>
       <div class="c4"><label>อายุ (ปี)</label><input type="text" name="age" readonly placeholder="คำนวณอัตโนมัติ"></div>
-      <div class="c4"><label>สังกัด</label><input type="text" name="unit"></div>
-      <div class="c4"><label>อาชีพ</label><input type="text" name="occupation"></div>
-      <div class="c4"><label>ศาสนา</label><input type="text" name="religion"></div>
-      <div class="c12"><label>สถานะ</label>
+      <div class="c4"><label>สังกัด <span class="req">*</span></label><input type="text" name="unit" required></div>
+      <div class="c4"><label>อาชีพ <span class="req">*</span></label><input type="text" name="occupation" required></div>
+      <div class="c4"><label>ศาสนา <span class="req">*</span></label><input type="text" name="religion" required></div>
+      <div class="c12" id="maritalBox"><label>สถานะ <span class="req">*</span></label>
         <div class="opts">
           <label><input type="radio" name="marital" value="โสด">โสด</label>
           <label><input type="radio" name="marital" value="คู่">คู่</label>
@@ -163,13 +164,13 @@
   <section class="card">
     <h2>ที่อยู่ตามบัตรประชาชน</h2>
     <div class="grid">
-      <div class="c3"><label>บ้านเลขที่</label><input type="text" name="a_no"></div>
-      <div class="c3"><label>หมู่</label><input type="text" name="a_moo"></div>
+      <div class="c3"><label>บ้านเลขที่ <span class="req">*</span></label><input type="text" name="a_no" required></div>
+      <div class="c3"><label>หมู่ <span class="req">*</span></label><input type="text" name="a_moo" required placeholder="ไม่มีหมู่ ใส่ -"></div>
       <div class="c3"><label>ซอย</label><input type="text" name="a_soi"></div>
       <div class="c3"><label>ถนน</label><input type="text" name="a_road"></div>
-      <div class="c4"><label>ตำบล</label><input type="text" name="a_tambon"></div>
-      <div class="c4"><label>อำเภอ</label><input type="text" name="a_amphoe"></div>
-      <div class="c4"><label>จังหวัด</label><input type="text" name="a_prov"></div>
+      <div class="c4"><label>ตำบล <span class="req">*</span></label><input type="text" name="a_tambon" required></div>
+      <div class="c4"><label>อำเภอ <span class="req">*</span></label><input type="text" name="a_amphoe" required></div>
+      <div class="c4"><label>จังหวัด <span class="req">*</span></label><input type="text" name="a_prov" required></div>
     </div>
   </section>
 
@@ -177,13 +178,13 @@
     <h2>ที่อยู่ปัจจุบัน</h2>
     <div class="opts" style="margin-bottom:8px"><label><input type="checkbox" id="sameAddr" checked> ใช้ที่อยู่ตามบัตรประชาชน</label></div>
     <div class="grid" id="curAddr" style="display:none">
-      <div class="c3"><label>บ้านเลขที่</label><input type="text" name="c_no"></div>
-      <div class="c3"><label>หมู่</label><input type="text" name="c_moo"></div>
+      <div class="c3"><label>บ้านเลขที่ <span class="req">*</span></label><input type="text" name="c_no" data-creq="1"></div>
+      <div class="c3"><label>หมู่ <span class="req">*</span></label><input type="text" name="c_moo" data-creq="1" placeholder="ไม่มีหมู่ ใส่ -"></div>
       <div class="c3"><label>ซอย</label><input type="text" name="c_soi"></div>
       <div class="c3"><label>ถนน</label><input type="text" name="c_road"></div>
-      <div class="c4"><label>ตำบล</label><input type="text" name="c_tambon"></div>
-      <div class="c4"><label>อำเภอ</label><input type="text" name="c_amphoe"></div>
-      <div class="c4"><label>จังหวัด</label><input type="text" name="c_prov"></div>
+      <div class="c4"><label>ตำบล <span class="req">*</span></label><input type="text" name="c_tambon" data-creq="1"></div>
+      <div class="c4"><label>อำเภอ <span class="req">*</span></label><input type="text" name="c_amphoe" data-creq="1"></div>
+      <div class="c4"><label>จังหวัด <span class="req">*</span></label><input type="text" name="c_prov" data-creq="1"></div>
     </div>
     <div class="grid" style="margin-top:10px">
       <div class="c6"><label>โทรศัพท์ <span class="req">*</span></label><input type="tel" name="phone" required inputmode="tel"></div>
@@ -193,7 +194,7 @@
   <section class="card">
     <h2>ข้อมูลสุขภาพ</h2>
     <div class="grid">
-      <div class="c12"><label>หมู่เลือด</label>
+      <div class="c12" id="bloodBox"><label>หมู่เลือด <span class="req">*</span></label>
         <div class="opts">
           <label><input type="radio" name="blood" value="เอ">เอ</label>
           <label><input type="radio" name="blood" value="บี">บี</label>
@@ -213,19 +214,19 @@
           <label><input type="radio" name="allergy" value="ไม่ทราบ">ไม่ทราบ</label>
           <label><input type="radio" name="allergy" value="แพ้">แพ้</label>
         </div></div>
-      <div class="c6 allergyDetail" style="display:none"><label>ชื่อยาที่แพ้</label><input type="text" name="drug"></div>
+      <div class="c6 allergyDetail" style="display:none"><label>ชื่อยาที่แพ้ <span class="req">*</span></label><input type="text" name="drug"></div>
       <div class="c6 allergyDetail" style="display:none"><label>อาการที่แพ้</label><input type="text" name="reaction"></div>
-      <div class="c12"><label>โรคประจำตัว</label><input type="text" name="disease"></div>
+      <div class="c12"><label>โรคประจำตัว <span class="req">*</span></label><input type="text" name="disease" required placeholder="ไม่มี ให้พิมพ์ "ไม่มี""></div>
     </div>
   </section>
 
   <section class="card">
     <h2>ผู้ที่ติดต่อได้</h2>
     <div class="grid">
-      <div class="c8"><label>ชื่อ-สกุล</label><input type="text" name="ec_name"></div>
-      <div class="c4"><label>เกี่ยวข้องเป็น</label><input type="text" name="ec_rel"></div>
-      <div class="c8"><label>ที่อยู่</label><input type="text" name="ec_addr"></div>
-      <div class="c4"><label>เบอร์โทร</label><input type="tel" name="ec_phone" inputmode="tel"></div>
+      <div class="c8"><label>ชื่อ-สกุล <span class="req">*</span></label><input type="text" name="ec_name" required></div>
+      <div class="c4"><label>เกี่ยวข้องเป็น <span class="req">*</span></label><input type="text" name="ec_rel" required></div>
+      <div class="c8"><label>ที่อยู่ <span class="req">*</span></label><input type="text" name="ec_addr" required></div>
+      <div class="c4"><label>เบอร์โทร <span class="req">*</span></label><input type="tel" name="ec_phone" required inputmode="tel"></div>
     </div>
   </section>
 
@@ -375,6 +376,7 @@ $('#sameAddr').onchange=e=>$('#curAddr').style.display=e.target.checked?'none':'
 $('#allergyOpts').onchange=()=>{const on=form.allergy.value==='แพ้';document.querySelectorAll('.allergyDetail').forEach(x=>x.style.display=on?'block':'none');};
 form.signerRole.onchange=()=>$('#relWrap').style.display=form.signerRole.value==='ผู้ให้ข้อมูล'?'block':'none';
 form.addEventListener('input',e=>e.target.classList.remove('ocr','ocrlow','invalid'));
+form.addEventListener('change',e=>{ if(e.target.type==='radio'){ const b=e.target.closest('#maritalBox,#bloodBox'); if(b) b.classList.remove('invalid'); } });
 /* ตรวจเลขบัตรทันทีที่พิมพ์ครบ 13 หลัก (เลขท้ายต้องตรงสูตร) */
 form.cid.addEventListener('input',()=>{ const d=form.cid.value.replace(/\D/g,''); if(d.length===13) form.cid.classList.toggle('invalid',!validCID(d)); });
 
@@ -1047,11 +1049,16 @@ form.addEventListener('submit',e=>{
     if(el.type==='radio'){ if(!form[el.name].value) errs.push('แพ้ยา'); return; }
     if(!el.value.trim()){el.classList.add('invalid');errs.push(el.closest('div').querySelector('label').textContent.replace('*','').trim());}
   });
+  const radioReq=(nm,box,label)=>{ if(!form[nm].value){ $(box).classList.add('invalid'); errs.push(label); } };
+  radioReq('marital','#maritalBox','สถานะ'); radioReq('blood','#bloodBox','หมู่เลือด');
+  if(!$('#sameAddr').checked) form.querySelectorAll('[data-creq]').forEach(el=>{ if(!el.value.trim()){ el.classList.add('invalid'); errs.push('ที่อยู่ปัจจุบัน: '+el.closest('div').querySelector('label').textContent.replace('*','').trim()); } });
+  if(form.allergy.value==='แพ้' && !form.drug.value.trim()){ form.drug.classList.add('invalid'); errs.push('ชื่อยาที่แพ้'); }
+  if(form.ec_phone.value.trim() && !/^0\d{8,9}$/.test(form.ec_phone.value.replace(/[\s-]/g,''))){ form.ec_phone.classList.add('invalid'); errs.push('เบอร์โทรผู้ติดต่อต้องเป็นตัวเลข 9–10 หลัก'); }
   if(rankSel.value==='other' && !$('#rankOther').value.trim()){$('#rankOther').classList.add('invalid');errs.push('ยศ / คำนำหน้า');}
   if(form.cid.value && !validCID(form.cid.value)){form.cid.classList.add('invalid');errs.push('เลขบัตรประชาชนไม่ถูกต้อง');}
   if(!$('#agree').checked) errs.push('กรุณาติ๊กยืนยันว่าได้อ่านข้อความแล้ว');
   if(!strokes.length) errs.push('กรุณาเซ็นชื่อ');
-  if(errs.length){$('#msg').textContent='กรุณาตรวจสอบ: '+[...new Set(errs)].join(', ');const f=document.querySelector('.invalid');if(f)f.focus();return;}
+  if(errs.length){$('#msg').textContent='กรุณาตรวจสอบ: '+[...new Set(errs)].join(', ');const f=document.querySelector('.invalid');if(f){ f.scrollIntoView({block:'center',behavior:'smooth'}); (f.matches('input,select,textarea')?f:f.querySelector('input')||f).focus({preventScroll:true}); }return;}
   $('#msg').textContent=''; render(data());
 });
 
