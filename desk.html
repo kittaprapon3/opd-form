@@ -8,12 +8,12 @@
 <meta name="robots" content="noindex,nofollow">
 <title>งานเวชระเบียนวันนี้ — รพ.</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="form-sheet.css?v=202612271700">
+<link rel="stylesheet" href="form-sheet.css?v=202612271707">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
-<script src="config.js?v=202612271700"></script>
+<script src="config.js?v=202612271707"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-<script src="form-sheet.js?v=202612271700"></script>
+<script src="form-sheet.js?v=202612271707"></script>
 <style>
   :root{--ac:#0f766e;--ink:#18212f;--mut:#667085;--line:#e7eaee;--bg:#f6f7f9;--red:#b42318}
   *{box-sizing:border-box}
@@ -113,8 +113,6 @@
   <nav class="rail" aria-label="เมนูหลัก">
     <div class="logo">OPD</div>
     <a class="ri" href="#today" data-v="today"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 14h4"/></svg><span>งานวันนี้</span></a>
-    <a class="ri" href="#req" data-v="req"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h4M7 14h7M15 10h2"/></svg><span>รับคำขอ</span></a>
-    <a class="ri" href="#vsm" data-v="vsm"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/></svg><span>วัด V/S</span></a>
     <a class="ri" href="#vs" data-v="vs"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg><span>สรุป V/S</span></a>
     <a class="ri" href="#all" data-v="all"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>คำขอทั้งหมด</span></a>
     <a class="ri" href="#links" data-v="links"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3M21 14v7h-7"/></svg><span>ลิงก์ / QR</span></a>
@@ -233,7 +231,6 @@ async function enter(session){
   if(session&&!se&&!ok){ await sb.auth.signOut(); showLogin(); return $('#lmsg').textContent='บัญชีนี้ยังไม่ได้รับสิทธิ์เจ้าหน้าที่'; }
   if(!session||se){ if(!cached){ showLogin(); return $('#lmsg').textContent='ไม่มีอินเทอร์เน็ต · เข้าสู่ระบบครั้งแรกต้องใช้เน็ต'; } ME=cached; }
   else { ME={email:session.user.email}; try{ const {data}=await sb.rpc('my_profile'); if(data&&data[0]) ME=data[0]; }catch(e){} try{ localStorage.setItem('deskMe',JSON.stringify(ME)); }catch(e){} }
-  if(!navigator.onLine&&(!location.hash||location.hash==='#today')) location.hash='#req';
   showMe(); $('#vLogin').classList.add('hide'); $('#app').classList.remove('hide');
   if(!ME.name) openMe(true);
   await load();
@@ -373,7 +370,7 @@ $('#pPdf').onclick=async()=>{
 
 /* ---------- เมนูซ้าย: สลับหน้าในแอปเดียว (#today #vs #all #links #tpl) ---------- */
 const BASE=location.href.replace(/[^/]*$/,'');
-const VIEWS={req:['รับคำขอ (หน้าคนไข้)','กรอกแทนคนไข้ เสียบบัตร เซ็นชื่อ · ใช้ได้ตอนไม่มีเน็ต','index.html'],vsm:['วัด V/S','กรอก V/S ส่งเข้าระบบ · ใช้ได้ตอนไม่มีเน็ต','vsm.html'],vs:['สรุป V/S','ผลการวัดทุกคน ค้นหาย้อนหลัง Excel','vs.html'],all:['คำขอทั้งหมด','ค้นหาทุกสถานะ แก้ข้อมูลผู้ป่วย Excel ประวัติการพิมพ์','staff.html'],tpl:['ตั้งค่าแบบฟอร์ม','อัปโหลดแบบฟอร์มใหม่ ปรับตำแหน่งช่อง','templates.html']};
+const VIEWS={vs:['สรุป V/S','ผลการวัดทุกคน ค้นหาย้อนหลัง Excel','vs.html'],all:['คำขอทั้งหมด','ค้นหาทุกสถานะ แก้ข้อมูลผู้ป่วย Excel ประวัติการพิมพ์','staff.html'],tpl:['ตั้งค่าแบบฟอร์ม','อัปโหลดแบบฟอร์มใหม่ ปรับตำแหน่งช่อง','templates.html']};
 const frames={};
 function route(){
   const v=(location.hash||'#today').slice(1).split('?')[0];
