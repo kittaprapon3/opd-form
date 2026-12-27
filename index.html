@@ -9,11 +9,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
-<link rel="stylesheet" href="form-sheet.css?v=202612271842">
+<link rel="stylesheet" href="form-sheet.css?v=202612271847">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-<script src="config.js?v=202612271842"></script>
-<script src="form-sheet.js?v=202612271842"></script>
+<script src="config.js?v=202612271847"></script>
+<script src="form-sheet.js?v=202612271847"></script>
 <style>
   :root{--navy:#0b2e59;--line:#c9d3e0;--bg:#f3f6fa;--accent:#1d5fbf;--err:#c0392b}
   *{box-sizing:border-box}
@@ -90,6 +90,14 @@
   .send{background:#0f7a4a;color:#fff;padding:10px 26px}
   #done{display:none;max-width:620px;margin:14px auto 0;background:#e9f8ef;border:1px solid #9fd9b5;color:#0d5c33;border-radius:10px;padding:12px 16px;text-align:center;font-size:16px;line-height:1.7}
   #done #refNo{font-size:24px;font-weight:700;letter-spacing:1px}
+  #doneOv{position:fixed;inset:0;z-index:60;background:rgba(11,46,89,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+  #doneOv .dc{background:#fff;border-radius:16px;max-width:440px;width:100%;padding:26px 24px 20px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+  #doneOv .ic{font-size:42px;line-height:1}#doneOv .t{font-size:20px;font-weight:700;color:#0d5c33;margin-top:6px}
+  #doneOv .ref{font-size:40px;font-weight:700;letter-spacing:2px;color:#0b2e59;margin:6px 0 0;font-variant-numeric:tabular-nums}
+  #doneOv .s{color:#5b6b82;margin-top:6px}#doneOv .nm{font-size:17px;color:#14213d;margin-top:2px;min-height:24px}
+  #doneOv .bar{height:6px;border-radius:3px;background:#e3e9f1;margin:18px 0 6px;overflow:hidden}#doneOv .bar i{display:block;height:100%;width:100%;background:#1d5fbf}
+  #doneOv .cd{font-size:14px;color:#5b6b82;min-height:20px}
+  #doneOv .bt{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}#doneOv .bt button{min-width:150px}
   #sendErr{display:none;max-width:620px;margin:14px auto 0;background:#fdeeee;border:1px solid #f1c0bd;color:#8c2a22;border-radius:10px;padding:10px 14px;text-align:center}
   @media print{
     body *{visibility:hidden!important}
@@ -105,7 +113,7 @@
 
 <meta name="theme-color" content="#1d5fbf" id="themeColor">
 <link rel="apple-touch-icon" href="icons/patient-192.png">
-<script src="offline.js?v=202612271842"></script>
+<script src="offline.js?v=202612271847"></script>
 <script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 </head>
 <body>
@@ -1063,8 +1071,35 @@ function resetSend(){
   const b=$('#send'); b.style.display=SB?'':'none'; if(!SB) showErr('ระบบรับคำขอยังไม่พร้อมใช้งาน กรุณาติดต่อเจ้าหน้าที่'); b.disabled=false; b.textContent='✔ ส่งคำขอ';
   $('#done').style.display='none'; $('#back').style.display=''; $('#back').disabled=false;
 }
+/* ===== หลังส่งสำเร็จบนคอม/แอปแดง: การ์ดเลขคำขอ + นับถอยหลัง 5 วิ แล้วกลับหน้ากรอกว่าง (มือถือ QR ไม่นับ ให้เลขค้างไว้) ===== */
+const IS_DESK=document.documentElement.classList.contains('kiosk')||!matchMedia('(pointer:coarse)').matches;
+function nextPatient(){ try{ sessionStorage.setItem('opdNext','1'); }catch(e){} location.replace(location.pathname+location.search); }
+function showDoneCard(ref,offline){
+  if(!IS_DESK) return false;
+  const name=(last&&last.fullname)||'';
+  const ov=document.createElement('div'); ov.id='doneOv';
+  ov.innerHTML=`<div class="dc" role="dialog" aria-modal="true" aria-labelledby="dcT">
+    <div class="ic">${offline?'💾':'✅'}</div><div id="dcT" class="t">${offline?'บันทึกไว้ในเครื่อง · รอส่ง':'ส่งคำขอแล้ว'}</div>
+    ${offline?'<div class="s">ไม่มีอินเทอร์เน็ต ระบบจะส่งให้เองเมื่อเน็ตกลับมา</div>':`<div class="ref">${ref}</div>`}
+    <div class="nm"></div>
+    <div class="bar"><i></i></div><div class="cd" aria-live="polite">กลับหน้ากรอกใน <b>5</b> วินาที</div>
+    <div class="bt"><button type="button" class="send" id="dcNext">กรอกคนถัดไป ↵</button>${!offline&&document.documentElement.classList.contains('kiosk')?'<button type="button" class="ghost" id="dcOpen">ดูในคำขอทั้งหมด</button>':''}</div></div>`;
+  ov.querySelector('.nm').textContent=name;
+  document.body.appendChild(ov);
+  let left=5, paused=false; const cd=ov.querySelector('.cd'), fill=ov.querySelector('.bar i');
+  fill.style.transition='width 5s linear'; requestAnimationFrame(()=>requestAnimationFrame(()=>fill.style.width='0%'));
+  const t=setInterval(()=>{ if(paused) return; left--; if(left<=0){ clearInterval(t); nextPatient(); } else cd.querySelector('b').textContent=left; },1000);
+  const pause=()=>{ if(paused) return; paused=true; const w=getComputedStyle(fill).width; fill.style.transition='none'; fill.style.width=w; cd.textContent='หยุดนับถอยหลังแล้ว · กด "กรอกคนถัดไป" เมื่อพร้อม'; };
+  ov.querySelector('.dc').addEventListener('click',e=>{ if(!e.target.closest('button')) pause(); });
+  const op=ov.querySelector('#dcOpen'); if(op){ op.onmouseenter=pause; op.onfocus=pause; op.onclick=()=>{ clearInterval(t); try{ sessionStorage.setItem('opdNext','1'); }catch(e){} location.replace(location.pathname+location.search+'#all='+encodeURIComponent(ref)); location.reload(); }; }
+  ov.querySelector('#dcNext').onclick=()=>{ clearInterval(t); nextPatient(); };
+  document.addEventListener('keydown',e=>{ if(!document.getElementById('doneOv')) return; if(e.key==='Enter'){ e.preventDefault(); clearInterval(t); nextPatient(); } else if(e.key!=='Tab') pause(); });
+  setTimeout(()=>ov.querySelector('#dcNext').focus(),50);
+  return true;
+}
 async function queueOffline(){
   await OFF.queueRequest(last);
+  if(showDoneCard(null,true)) return;
   $('#send').style.display='none'; $('#back').style.display='none';
   $('#done').style.display='block';
   $('#done').innerHTML='<b>✓ บันทึกคำขอไว้ในเครื่องแล้ว</b><br>ตอนนี้ไม่มีอินเทอร์เน็ต ระบบจะส่งให้เองเมื่อเน็ตกลับมา<br><small>เลขที่คำขอจะแสดงที่แถบด้านบนเมื่อส่งสำเร็จ · ไม่ต้องกรอกซ้ำ</small><br><button type="button" class="send" style="margin-top:10px" onclick="location.reload()">กรอกคนถัดไป</button>';
@@ -1076,6 +1111,7 @@ $('#send').onclick=async()=>{
   try{
     const {data,error}=await SB.rpc('submit_request',{payload:last});
     if(error) throw error;
+    if(showDoneCard(data,false)) return;
     b.style.display='none'; $('#back').style.display='none';
     $('#done').style.display='block'; $('#refNo').textContent=data;
     window.scrollTo({top:0,behavior:'smooth'});
@@ -1239,11 +1275,20 @@ function showErr(m){ const e=$('#sendErr'); e.textContent=m; e.style.display=m?'
   const show=()=>{ const on=location.hash.startsWith('#all');
     H.classList.toggle('kAllOn',on); document.getElementById('kReq').classList.toggle('on',!on); document.getElementById('kAllBtn').classList.toggle('on',on);
     H.style.setProperty('--kt',nav.getBoundingClientRect().bottom+'px');
-    if(on&&!box.firstChild){ const f=document.createElement('iframe'); f.src='staff.html'; f.title='คำขอทั้งหมด'; f.setAttribute('allow','local-network-access; local-network'); box.appendChild(f); } };
+    const rq=(location.hash.match(/^#all=(.+)$/)||[])[1];
+    if(on&&rq&&box.firstChild){ box.firstChild.src='staff.html?ref='+rq; history.replaceState(null,'','#all'); }
+    if(on&&!box.firstChild){ const f=document.createElement('iframe'); f.src='staff.html'+(rq?'?ref='+rq:''); if(rq) history.replaceState(null,'','#all'); f.title='คำขอทั้งหมด'; f.setAttribute('allow','local-network-access; local-network'); box.appendChild(f); } };
   document.getElementById('kReq').onclick=()=>{ if(location.hash) history.replaceState(null,'',location.pathname+location.search); show(); };
   document.getElementById('kAllBtn').onclick=()=>{ location.hash='#all'; };
   addEventListener('hashchange',show); addEventListener('resize',()=>H.style.setProperty('--kt',nav.getBoundingClientRect().bottom+'px')); show();
 })();
+</script>
+<script>
+(()=>{ let n=null; try{ n=sessionStorage.getItem('opdNext'); sessionStorage.removeItem('opdNext'); }catch(e){} if(!n) return;
+  window.scrollTo(0,0); const b=document.getElementById('cardBtn'); if(b&&b.offsetParent) setTimeout(()=>b.focus(),300);
+  const t=document.createElement('div'); t.textContent='พร้อมรับคนถัดไป'; t.setAttribute('role','status');
+  t.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0d5c33;color:#fff;padding:10px 18px;border-radius:10px;font:600 15px Sarabun,sans-serif;z-index:70;box-shadow:0 4px 14px rgba(0,0,0,.25)';
+  document.body.appendChild(t); setTimeout(()=>t.remove(),2200); })();
 </script>
 <style>
   /* แอปแดง (เคาน์เตอร์เวชระเบียน): แถบสลับ ขอเวชระเบียน / คำขอทั้งหมด · หน้า QR ไม่มีแถบนี้ */
