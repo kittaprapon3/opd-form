@@ -6,11 +6,11 @@
 <meta name="robots" content="noindex,nofollow">
 <title>งานเวชระเบียนวันนี้ — รพ.</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="form-sheet.css?v=202612271520">
+<link rel="stylesheet" href="form-sheet.css?v=202612271523">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
-<script src="config.js?v=202612271520"></script>
-<script src="form-sheet.js?v=202612271520"></script>
+<script src="config.js?v=202612271523"></script>
+<script src="form-sheet.js?v=202612271523"></script>
 <style>
   :root{--ac:#0f766e;--ink:#18212f;--mut:#667085;--line:#e7eaee;--bg:#f6f7f9;--red:#b42318}
   *{box-sizing:border-box}
@@ -56,10 +56,12 @@
   .meta{font-size:12px;color:var(--mut)}
   aside.panel{width:440px;flex:none;background:#fff;border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
   .pscroll{flex:1;overflow:auto;padding:16px 20px;display:flex;flex-direction:column;gap:14px}
+  .pscroll>*{flex:none}
+  .vc .vv{overflow-wrap:anywhere;line-height:1.35}
   .vs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
   .vc{border-radius:8px;padding:7px 10px;background:#f9fafb}
-  .vc .l{font-size:11px;color:var(--mut)}.vc .v{font-size:17px;font-weight:700}
-  .vc.w{background:#fff7e6}.vc.r{background:#fef3f2}.vc.r .v{color:var(--red)}
+  .vc .vl{font-size:11px;color:var(--mut)}.vc .vv{font-size:17px;font-weight:700}
+  .vc.w{background:#fff7e6}.vc.r{background:#fef3f2}.vc.r .vv{color:var(--red)}
   .inp{display:block;width:100%;margin-top:3px;border:1px solid #d0d5dd;border-radius:8px;padding:9px 10px;font-size:16px;font-weight:600;color:var(--ink);background:#fff}
   .tl{display:flex;gap:10px;font-size:13px;padding:4px 0}.tl i{width:8px;height:8px;border-radius:50%;margin-top:6px;flex:none}
   .pfoot{padding:12px 20px;border-top:1px solid var(--line);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -277,7 +279,7 @@ async function openDetail(id,keepInputs){
   $('#noVs').classList.toggle('hide',!!v); $('#vs').classList.toggle('hide',!v);
   $('#vsBy').textContent=v?`วัดโดย ${v.measured_by||'-'} · ${tm(v.measured_at)}`:'';
   if(v){ const b=v.weight&&v.height?v.weight/((v.height/100)**2):0, hi=hiBP(v), lo=v.sbp!=null&&(v.sbp<90||v.dbp<60);
-    const c=(l,val,cls)=>`<div class="vc ${cls||''}"><div class="l">${l}</div><div class="v">${val==null||val===''?'—':esc(val)}</div></div>`;
+    const c=(l,val,cls)=>`<div class="vc ${cls||''}"><div class="vl">${l}</div><div class="vv">${val==null||val===''?'—':esc(val)}</div></div>`;
     $('#vs').innerHTML=[c('น้ำหนัก กก.',v.weight),c('ส่วนสูง ซม.',v.height),c('BMI',b?b.toFixed(1):'',b>=25||(b&&b<18.5)?'w':''),c('ความดัน',v.sbp!=null?v.sbp+'/'+v.dbp:'',hi||lo?'r':''),
       c('ชีพจร',v.pulse,v.pulse&&(v.pulse>100||v.pulse<60)?'r':''),c('หายใจ',v.rr),c('อุณหภูมิ',v.temp,v.temp>=37.5?'r':''),c('SpO₂',v.spo2,v.spo2&&v.spo2<95?'r':''),c('รอบเอว',v.waist),
       c('ดื่มสุรา',v.alcohol),c('สูบบุหรี่',v.smoking),c('หมายเหตุ',v.note)].join(''); }
