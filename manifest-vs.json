@@ -3,7 +3,7 @@
  "name": "วัด V/S — เจ้าหน้าที่ข้างผู้ป่วย",
  "short_name": "วัด V/S",
  "start_url": "./vsm.html",
- "scope": "./",
+ "scope": "./vsm.html",
  "display": "standalone",
  "background_color": "#ffffff",
  "theme_color": "#0f766e",

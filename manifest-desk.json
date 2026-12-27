@@ -1,6 +1,6 @@
 {
  "id": "opd-desk",
- "name": "งานเวชระเบียน OPD",
+ "name": "เวชระเบียน OPD (เจ้าหน้าที่)",
  "short_name": "เวชระเบียน",
  "start_url": "./desk.html",
  "scope": "./",
