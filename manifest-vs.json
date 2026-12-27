@@ -1,0 +1,29 @@
+{
+ "id": "opd-vs",
+ "name": "วัด V/S — เจ้าหน้าที่ข้างผู้ป่วย",
+ "short_name": "วัด V/S",
+ "start_url": "./vsm.html",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#ffffff",
+ "theme_color": "#0f766e",
+ "lang": "th",
+ "icons": [
+  {
+   "src": "icons/vs-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icons/vs-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icons/vs-512-maskable.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

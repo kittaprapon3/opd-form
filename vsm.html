@@ -9,11 +9,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="วัด V/S">
-<meta name="theme-color" content="#0f766e">
 <title>วัด V/S — เจ้าหน้าที่ข้างผู้ป่วย</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=202612271546"></script>
+<script src="config.js?v=202612271606"></script>
 <style>
   :root{--ac:#0f766e;--ink:#18212f;--mut:#667085;--line:#e7eaee;--bg:#f6f7f9;--red:#b42318}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -38,7 +37,7 @@
   .nm{font-weight:600;display:block}
   .mt{font-size:13px;color:var(--mut);display:block}
   .chip{font-size:12px;font-weight:600;border-radius:999px;padding:3px 8px;flex:none}
-  .wait{background:#fff7e6;color:#9a5b00}.sent{background:#ecfdf3;color:#067647}
+  .wait{background:#fff7e6;color:#9a5b00}.sent{background:#ecfdf3;color:#067647}.pend{background:#eef4ff;color:#3538cd}
   .al{font-size:12px;font-weight:600;color:var(--red);background:#fef3f2;border-radius:6px;padding:2px 6px;flex:none}
   .empty{text-align:center;color:var(--mut);padding:40px 10px}
   .bar{background:#fff;padding:10px 12px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
@@ -67,6 +66,11 @@
   .login input{width:100%;border:1px solid #d0d5dd;border-radius:10px;padding:11px 12px;font-size:16px}
   .hide{display:none!important}
 </style>
+<link rel="manifest" href="manifest-vs.json">
+<meta name="theme-color" content="#0f766e">
+<link rel="apple-touch-icon" href="icons/vs-192.png">
+<script src="offline.js?v=202612271606"></script>
+<script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 </head>
 <body>
 <div class="app">
@@ -84,6 +88,7 @@
   </div>
 </div>
 
+<div id="offBar" role="status" style="display:none;position:sticky;top:0;z-index:9;align-items:center;gap:10px;padding:8px 14px;font-size:13px;font-weight:600"></div>
 <div id="vList" class="hide" style="display:flex;flex-direction:column;flex:1">
   <div class="top">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
@@ -136,9 +141,16 @@ function dayRange(){ const d=new Date(Date.now()+7*3600e3).toISOString().slice(0
 (async function init(){
   if(!CFG.SUPABASE_URL||!window.supabase){ document.body.innerHTML='<p style="padding:20px">ยังไม่ได้ตั้งค่า config.js</p>'; return; }
   sb=window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY);
-  const {data:{session}}=await sb.auth.getSession();
-  session?enter(session):show('vLogin');
+  let session=null; try{ ({data:{session}}=await sb.auth.getSession()); }catch(e){}
+  if(session) enter(session);
+  else { const me=await OFF.get('kv','vsmMe').catch(()=>null); if(!navigator.onLine&&me) enter(null,me); else show('vLogin'); }
   sb.auth.onAuthStateChange(ev=>{ if(ev==='SIGNED_OUT'){ clearInterval(timer); show('vLogin'); } });
+  const run=OFF.autoSync(()=>sb,{vitals:true,onResult:(a,b)=>{
+    if(b.needLogin) toast('ต้องเข้าสู่ระบบใหม่ เพื่อส่ง V/S ที่ค้างอยู่',false);
+    else if(a.sent.length||b.sent.length) toast(`ส่งข้อมูลที่ค้างไว้แล้ว${a.sent.length?' · คำขอ '+a.sent.length:''}${b.sent.length?' · V/S '+b.sent.length:''}`,false);
+    if(!$('#vList').classList.contains('hide')) load(); }});
+  OFF.banner($('#offBar'),{syncNow:run});
+  window.addEventListener('off-change',()=>{ if(!$('#vList').classList.contains('hide')) mergeLocal().then(render); });
 })();
 $('#lf').onsubmit=async e=>{
   e.preventDefault(); $('#lbtn').disabled=true; $('#lmsg').textContent='';
@@ -148,27 +160,49 @@ $('#lf').onsubmit=async e=>{
   if(error) return $('#lmsg').textContent='ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง';
   $('#pw').value=''; enter(data.session);
 };
-async function enter(session){
-  const {data:ok}=await sb.rpc('is_staff');
-  if(!ok){ await sb.auth.signOut(); show('vLogin'); return $('#lmsg').textContent='บัญชีนี้ยังไม่ได้รับสิทธิ์เจ้าหน้าที่'; }
-  let me={email:session.user.email}; try{ const {data}=await sb.rpc('my_profile'); if(data&&data[0]) me=data[0]; }catch(e){}
+async function enter(session,cachedMe){
+  let me=cachedMe||null;
+  if(session){
+    const {data:ok,error}=await sb.rpc('is_staff');
+    if(error&&OFF.isNet(error)){ const c=await OFF.get('kv','vsmMe').catch(()=>null); if(c&&c.email===session.user.email) me=c; else { show('vLogin'); return $('#lmsg').textContent='ไม่มีอินเทอร์เน็ต · เข้าสู่ระบบครั้งแรกต้องใช้เน็ต'; } }
+    else if(!ok){ await sb.auth.signOut(); show('vLogin'); return $('#lmsg').textContent='บัญชีนี้ยังไม่ได้รับสิทธิ์เจ้าหน้าที่'; }
+    else { me={email:session.user.email}; try{ const {data}=await sb.rpc('my_profile'); if(data&&data[0]) me=data[0]; }catch(e){} OFF.put('kv',me,'vsmMe').catch(()=>{}); }
+  }
   $('#who').textContent=[me.unit_name,'วัด V/S'].filter(Boolean).join(' · ');
   $('#me').textContent=(me.name||me.email||'?').replace(/^[^ ]*\s*/,'').slice(0,2)||'?';
   $('#me').title=(me.name||me.email)+' · แตะเพื่อออกจากระบบ';
   show('vList'); await load();
   clearInterval(timer); timer=setInterval(()=>{ if(!document.hidden&&!$('#vList').classList.contains('hide')) load(); },20000);
 }
-$('#me').onclick=()=>{ if(confirm('ออกจากระบบ?')) sb.auth.signOut(); };
+$('#me').onclick=async()=>{ const c=await OFF.counts(); if(confirm((c.vitals+c.reqs?`ยังมีข้อมูลรอส่ง ${c.vitals+c.reqs} รายการ จะส่งได้เมื่อเข้าสู่ระบบอีกครั้ง\n`:'')+'ออกจากระบบ?')){ OFF.del('kv','vsmRows').catch(()=>{}); OFF.del('kv','vsmMe').catch(()=>{}); sb.auth.signOut(); show('vLogin'); } };
 
 /* ---------- รายชื่อ ---------- */
+let srvRows=[], offlineList=false;
 async function load(){
   const term=$('#q').value.trim().replace(/[,()*%\\]/g,' ').trim();
   let q=sb.from('requests').select('id,ref,created_at,fullname,status,sex:data->>sex,dob:data->>dob,allergy:data->>allergy,drug:data->>drug,vitals(id,measured_at,measured_by)')
     .neq('status','ยกเลิก').order('created_at',{ascending:true}).limit(200);
   if(term) q=q.or(`fullname.ilike.*${term}*,ref.ilike.*${term}*`); else { const [a,b]=dayRange(); q=q.gte('created_at',a).lt('created_at',b); }
-  const {data,error}=await q;
-  if(error){ if(/JWT|auth/i.test(error.message)) return show('vLogin'); $('#rows').innerHTML=`<div class="empty">โหลดไม่สำเร็จ: ${esc(error.message)}</div>`; return; }
-  rows=data; render(); $('#upd').textContent='อัปเดต '+new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})+' · อัปเดตเองทุก 20 วินาที';
+  let data=null,error=null; try{ ({data,error}=await q); }catch(e){ error=e; }
+  if(error){
+    if(OFF.isNet(error)){ const c=await OFF.get('kv','vsmRows').catch(()=>null);
+      srvRows=(c&&c.day===dayRange()[0])?c.rows:[]; offlineList=true; await mergeLocal(); render();
+      $('#upd').textContent='ไม่มีอินเทอร์เน็ต · แสดงรายชื่อล่าสุดที่โหลดไว้'+(c?' ('+new Date(c.at).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})+')':''); return; }
+    if(/JWT|auth/i.test(error.message)) return show('vLogin');
+    $('#rows').innerHTML=`<div class="empty">โหลดไม่สำเร็จ: ${esc(error.message)}</div>`; return; }
+  srvRows=data; offlineList=false;
+  if(!term) OFF.put('kv',{day:dayRange()[0],at:Date.now(),rows:data},'vsmRows').catch(()=>{});
+  await mergeLocal(); render(); $('#upd').textContent='อัปเดต '+new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})+' · อัปเดตเองทุก 20 วินาที';
+}
+/* รวมคำขอที่ยังรอส่ง และ V/S ที่ยังรอส่ง เข้ากับรายชื่อจากระบบ */
+async function mergeLocal(){
+  const R=await OFF.all('reqs').catch(()=>[]), V=await OFF.all('vitals').catch(()=>[]);
+  const list=srvRows.map(r=>({...r,vitals:(r.vitals||[]).slice()}));
+  for(const q of R){ if(q.status==='error') continue; if(q.ref&&list.some(r=>r.ref===q.ref)){ list.find(r=>r.ref===q.ref)._local=q.cid; continue; }
+    const p=q.payload||{}; list.push({id:'local:'+q.cid,_local:q.cid,_qpend:q.status==='pending',ref:q.ref||'รอส่ง',created_at:q.created,fullname:q.name,sex:p.sex,dob:p.dob,allergy:p.allergy,drug:p.drug,vitals:[]}); }
+  for(const v of V){ if(v.status!=='pending') continue; const r=list.find(x=>(v.request_id&&x.id===v.request_id)||(v.req_cid&&x._local===v.req_cid));
+    if(r) r.vitals.push({_pending:v.cid,measured_at:v.created,measured_by:'รอส่ง'}); }
+  rows=list;
 }
 function render(){
   const sent=r=>(r.vitals||[]).length>0, todoN=rows.filter(r=>!sent(r)).length;
@@ -177,9 +211,9 @@ function render(){
   const list=rows.filter(r=>(tab==='todo')!==sent(r));
   if(tab==='sent') list.reverse();
   $('#rows').innerHTML=list.length?list.map(r=>{ const s=sent(r), v=s?r.vitals.slice().sort((a,b)=>b.measured_at.localeCompare(a.measured_at))[0]:null;
-    return `<button class="card" data-id="${r.id}"><span class="q">${esc((r.ref||'').split('-').pop())}</span>
+    return `<button class="card" data-id="${r.id}"><span class="q">${esc(r.ref==='รอส่ง'?'ใหม่':(r.ref||'').split('-').pop())}</span>
       <span style="flex:1;min-width:0"><span class="nm">${esc(r.fullname)}</span><span class="mt">${esc(r.sex||'')} ${r.dob?ageOf(r.dob):''} · ${s?'ส่ง '+tm(v.measured_at):'ยื่น '+tm(r.created_at)}</span></span>
-      ${r.allergy==='แพ้'?'<span class="al">แพ้ยา</span>':''}<span class="chip ${s?'sent':'wait'}">${s?'ส่งแล้ว':'รอวัด'}</span></button>`; }).join('')
+      ${r.allergy==='แพ้'?'<span class="al">แพ้ยา</span>':''}${r._qpend?'<span class="chip pend">คำขอรอส่ง</span>':''}<span class="chip ${s?(v._pending?'pend':'sent'):'wait'}">${s?(v._pending?'รอส่ง':'ส่งแล้ว'):'รอวัด'}</span></button>`; }).join('')
     :`<div class="empty">${tab==='todo'?'วัดครบทุกคนแล้ว':'ยังไม่มีรายการที่ส่ง'}</div>`;
 }
 $('#tTodo').onclick=()=>{ tab='todo'; render(); }; $('#tSent').onclick=()=>{ tab='sent'; render(); };
@@ -191,20 +225,25 @@ $('#fields').innerHTML=F.map(([k,l,u])=>`<label class="fl">${l}<span class="fi" 
 F.forEach(([k])=>$('#f_'+k).addEventListener('input',calc));
 function pills(el,opts,val,set){ el.innerHTML=opts.map(([v,l])=>`<button type="button" class="pill ${v===val?'on':''}" data-v="${esc(v)}">${l}</button>`).join('');
   el.onclick=e=>{ const b=e.target.closest('[data-v]'); if(!b) return; const nv=b.dataset.v===val?'':b.dataset.v; val=nv; set(nv); pills(el,opts,nv,set); }; }
+let curPend=null;
 async function openForm(r){
-  cur=r; curV=null; $('#fErr').textContent='';
-  $('#fName').textContent=r.fullname; $('#fSub').textContent=`คำขอ ${r.ref} · ${r.sex||''} ${r.dob?ageOf(r.dob)+' ปี':''}`;
+  cur=r; curV=null; curPend=null; $('#fErr').textContent='';
+  $('#fName').textContent=r.fullname; $('#fSub').textContent=`${r.ref==='รอส่ง'?'คำขอรอส่ง':'คำขอ '+r.ref} · ${r.sex||''} ${r.dob?ageOf(r.dob)+' ปี':''}`;
   $('#fAl').classList.toggle('hide',r.allergy!=='แพ้'); $('#fAl').textContent='แพ้ยา: '+(r.drug||'ไม่ระบุชื่อยา');
   F.forEach(([k])=>$('#f_'+k).value=''); $('#fNote').value=''; alc=''; smk='';
-  $('#send').textContent='ส่งให้ รพ.'; $('#fMeta').textContent='';
+  $('#send').textContent='ส่งให้ รพ.'; $('#send').disabled=false; $('#fMeta').textContent='';
   show('vForm'); window.scrollTo(0,0);
-  if((r.vitals||[]).length){
-    const {data}=await sb.from('vitals').select('*').eq('request_id',r.id).order('measured_at',{ascending:false}).limit(1);
+  const pv=(r.vitals||[]).find(x=>x._pending), real=(r.vitals||[]).filter(x=>!x._pending);
+  if(pv){ const rec=await OFF.get('vitals',pv._pending); if(rec){ curPend=rec; F.forEach(([k])=>$('#f_'+k).value=rec.data[k]??''); $('#fNote').value=rec.data.note||''; alc=rec.data.alcohol||''; smk=rec.data.smoking||'';
+    $('#send').textContent='บันทึกการแก้ไข'; $('#fMeta').textContent='ยังรอส่ง · บันทึกในเครื่องเมื่อ '+dt(rec.created); } }
+  else if(real.length){
+    let data=null; try{ ({data}=await sb.from('vitals').select('*').eq('request_id',r.id).order('measured_at',{ascending:false}).limit(1)); }catch(e){}
     if(data&&data[0]){ curV=data[0]; F.forEach(([k])=>$('#f_'+k).value=curV[k]??''); $('#fNote').value=curV.note||''; alc=curV.alcohol||''; smk=curV.smoking||'';
       $('#send').textContent='บันทึกการแก้ไข'; $('#fMeta').textContent=`ส่งแล้ว ${dt(curV.measured_at)} โดย ${curV.measured_by||'-'}`; }
+    else { $('#fMeta').textContent='ส่ง V/S ของคนนี้ไปแล้ว · ไม่มีอินเทอร์เน็ต ดู/แก้ค่าเดิมไม่ได้ตอนนี้'; $('#send').disabled=true; }
   }
   pills($('#pAlc'),ALC,alc,v=>alc=v); pills($('#pSmk'),SMK,smk,v=>smk=v); calc();
-  if(!curV) setTimeout(()=>$('#f_weight').focus(),80);
+  if(!curV&&!curPend) setTimeout(()=>$('#f_weight').focus(),80);
 }
 function num(k){ const v=$('#f_'+k).value.trim().replace(',','.'); return v===''?null:+v; }
 function calc(){
@@ -225,16 +264,24 @@ $('#send').onclick=async()=>{
   o.alcohol=alc||null; o.smoking=smk||null; o.note=$('#fNote').value.trim()||null;
   if(!Object.values(o).some(v=>v!=null)) return $('#fErr').textContent='ยังไม่ได้กรอกค่า V/S';
   $('#send').disabled=true; $('#fErr').textContent='';
-  const {data,error}=await (curV?sb.from('vitals').update(o).eq('id',curV.id).select().single():sb.from('vitals').insert({...o,request_id:cur.id}).select().single());
+  const local=String(cur.id).startsWith('local:');
+  const toQueue=async()=>{ const cid=await OFF.queueVitals({cid:curPend?curPend.cid:undefined,request_id:local?null:cur.id,req_cid:local?cur._local:null,name:cur.fullname,data:o});
+    last={queued:cid,name:cur.fullname}; $('#send').disabled=false;
+    toast((curPend?'แก้ไขแล้ว · ':'')+'บันทึก V/S ของ '+cur.fullname+' ไว้ในเครื่อง · จะส่งเองเมื่อเน็ตกลับมา',!curPend); show('vList'); await mergeLocal(); render(); };
+  if(curPend||local||(!navigator.onLine&&!curV)) return toQueue();
+  const cid=OFF.uid();
+  let res; try{ res=await (curV?sb.from('vitals').update(o).eq('id',curV.id).select().single():sb.from('vitals').insert({...o,request_id:cur.id,client_id:cid}).select().single()); }catch(e){ res={error:e}; }
+  if(res.error&&OFF.isNet(res.error)&&!curV) return toQueue();
   $('#send').disabled=false;
-  if(error) return $('#fErr').textContent='ส่งไม่สำเร็จ: '+error.message;
-  last=curV?null:{id:data.id,name:cur.fullname};
+  if(res.error) return $('#fErr').textContent=(OFF.isNet(res.error)?'ไม่มีอินเทอร์เน็ต · แก้ไขค่าที่ส่งแล้วต้องใช้เน็ต':'ส่งไม่สำเร็จ: '+res.error.message);
+  last=curV?null:{id:res.data.id,name:cur.fullname};
   toast(curV?'บันทึกการแก้ไขของ '+cur.fullname+' แล้ว':'ส่ง V/S ของ '+cur.fullname+' ให้ รพ. แล้ว', !curV);
   show('vList'); load();
 };
 let toT=null;
 function toast(t,canUndo){ $('#tText').textContent=t; $('#undo').classList.toggle('hide',!canUndo); $('#toast').style.display='flex'; clearTimeout(toT); toT=setTimeout(()=>{ $('#toast').style.display='none'; last=null; },6000); }
 $('#undo').onclick=async()=>{ if(!last) return; const l=last; last=null; $('#toast').style.display='none';
+  if(l.queued){ await OFF.del('vitals',l.queued); toast('ยกเลิก V/S ของ '+l.name+' แล้ว',false); await mergeLocal(); render(); return; }
   const {error}=await sb.from('vitals').delete().eq('id',l.id); toast(error?'เลิกทำไม่สำเร็จ: '+error.message:'ยกเลิกการส่งของ '+l.name+' แล้ว',false); load(); };
 </script>
 </body>

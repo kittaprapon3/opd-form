@@ -8,11 +8,11 @@
 <title>แบบขอมีเวชระเบียนผู้ป่วยนอก (ออนไลน์)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="form-sheet.css?v=202612271546">
+<link rel="stylesheet" href="form-sheet.css?v=202612271606">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-<script src="config.js?v=202612271546"></script>
-<script src="form-sheet.js?v=202612271546"></script>
+<script src="config.js?v=202612271606"></script>
+<script src="form-sheet.js?v=202612271606"></script>
 <style>
   :root{--navy:#0b2e59;--line:#c9d3e0;--bg:#f3f6fa;--accent:#1d5fbf;--err:#c0392b}
   *{box-sizing:border-box}
@@ -92,6 +92,11 @@
     #paper{display:block!important}
   }
 </style>
+<link rel="manifest" href="manifest-patient.json">
+<meta name="theme-color" content="#1d5fbf">
+<link rel="apple-touch-icon" href="icons/patient-192.png">
+<script src="offline.js?v=202612271606"></script>
+<script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 </head>
 <body>
 <header><h1>แบบขอมีเวชระเบียนผู้ป่วยนอก</h1><small>สถานพยาบาลปฐมภูมิ ทร. · ยื่นคำขอออนไลน์ (FM-NMD-OPD-01-R02-01-67)</small></header>
@@ -254,7 +259,11 @@ const CFG = window.APP_CONFIG || {};
 const UNIT_NAME  = CFG.UNIT_NAME || "";   // ตั้งค่าใน config.js
 const SB = (CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY && window.supabase)
   ? window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY, {auth:{persistSession:false}}) : null;
-let TPL=FormSheet.BUILTIN; const tplReady=FormSheet.loadActive(SB).then(t=>TPL=t);   // แบบฟอร์มที่ใช้งานอยู่
+let TPL=FormSheet.BUILTIN;
+// แบบฟอร์มที่ใช้งานอยู่ · จำไว้ในเครื่อง เผื่อเปิดตอนไม่มีเน็ต
+const tplReady=(async()=>{ let t=await FormSheet.loadActive(SB);
+  try{ if(navigator.onLine&&SB) await OFF.put('kv',t,'activeTpl'); else { const c=await OFF.get('kv','activeTpl'); if(c) t=c; } }catch(e){}
+  return TPL=t; })();
 
 const $ = s => document.querySelector(s);
 const form = $('#f');
@@ -443,7 +452,7 @@ const esc=FormSheet.esc;
 let last=null, lastItems=[];
 async function render(o){
   await tplReady;
-  last=o; o.now=o.now||new Date().toISOString(); o.template_id=TPL.id; lastItems=FormSheet.layout(o,new Date(o.now),UNIT_NAME,TPL);
+  last=o; o.now=o.now||new Date().toISOString(); o.template_id=TPL.id; o.client_id=o.client_id||OFF.uid(); lastItems=FormSheet.layout(o,new Date(o.now),UNIT_NAME,TPL);
   FormSheet.mount(document.querySelector('#wrap .sheet'),TPL);
   $('#sheet').innerHTML=FormSheet.html(lastItems);
   $('#formView').style.display='none'; document.querySelector('header').style.display='none';
@@ -455,19 +464,37 @@ function resetSend(){
   const b=$('#send'); b.style.display=SB?'':'none'; if(!SB) showErr('ระบบรับคำขอยังไม่พร้อมใช้งาน กรุณาติดต่อเจ้าหน้าที่'); b.disabled=false; b.textContent='✔ ส่งคำขอ';
   $('#done').style.display='none'; $('#back').style.display=''; $('#back').disabled=false;
 }
+async function queueOffline(){
+  await OFF.queueRequest(last);
+  $('#send').style.display='none'; $('#back').style.display='none';
+  $('#done').style.display='block';
+  $('#done').innerHTML='<b>✓ บันทึกคำขอไว้ในเครื่องแล้ว</b><br>ตอนนี้ไม่มีอินเทอร์เน็ต ระบบจะส่งให้เองเมื่อเน็ตกลับมา<br><small>เลขที่คำขอจะแสดงที่แถบด้านบนเมื่อส่งสำเร็จ · ไม่ต้องกรอกซ้ำ</small><br><button type="button" class="send" style="margin-top:10px" onclick="location.reload()">กรอกคนถัดไป</button>';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
 $('#send').onclick=async()=>{
   const b=$('#send'); b.disabled=true; b.textContent='กำลังส่ง...'; $('#back').disabled=true; showErr('');
+  if(!navigator.onLine){ try{ await queueOffline(); }catch(e){ b.disabled=false; b.textContent='✔ ส่งอีกครั้ง'; $('#back').disabled=false; showErr('บันทึกในเครื่องไม่สำเร็จ: '+e.message); } return; }
   try{
     const {data,error}=await SB.rpc('submit_request',{payload:last});
-    if(error) throw new Error(error.message);
+    if(error) throw error;
     b.style.display='none'; $('#back').style.display='none';
     $('#done').style.display='block'; $('#refNo').textContent=data;
     window.scrollTo({top:0,behavior:'smooth'});
   }catch(e){
+    if(OFF.isNet(e)){ try{ await queueOffline(); return; }catch(e2){} }
     b.disabled=false; b.textContent='✔ ส่งอีกครั้ง'; $('#back').disabled=false;
-    showErr(/fetch|network/i.test(e.message)?'เชื่อมต่อระบบไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่':e.message);
+    showErr(e.message||String(e));
   }
 };
+/* แถบสถานะออฟไลน์ + ส่งคิวอัตโนมัติเมื่อเน็ตกลับมา */
+(()=>{ const bar=document.createElement('div'); bar.id='offBar'; bar.setAttribute('role','status');
+  bar.style.cssText='display:none;position:sticky;top:0;z-index:50;align-items:center;gap:10px;padding:8px 14px;font-size:14px;font-weight:600';
+  document.body.prepend(bar);
+  const run=OFF.autoSync(()=>SB,{onResult:(a)=>{ if(a.sent.length){ const t=document.createElement('div');
+    t.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:60;background:#0d5c33;color:#fff;border-radius:10px;padding:10px 16px;font-size:15px;max-width:92%';
+    t.textContent='ส่งคำขอที่ค้างไว้แล้ว: '+a.sent.map(r=>r.ref+' ('+r.name+')').join(', '); document.body.appendChild(t); setTimeout(()=>t.remove(),12000); } }});
+  OFF.banner(bar,{syncNow:run});
+})();
 function fitSheet(){
   if($('#paper').style.display!=='block') return;
   FormSheet.fit($('#wrap'),document.querySelector('.sheet'),window.innerWidth-16);
@@ -600,7 +627,7 @@ function showErr(m){ const e=$('#sendErr'); e.textContent=m; e.style.display=m?'
           else if(r && (r.status==='gone'||r.status==='cancel')){ job=null; clearInterval(timer); btn.disabled=false; say('รายการถูกยกเลิก กดให้เซ็นที่ iPad ใหม่'); }
         }catch(e){}
       },1500);
-    }catch(e){ btn.disabled=false; say('ส่งไปที่ iPad ไม่สำเร็จ ตรวจสอบอินเทอร์เน็ต'); }
+    }catch(e){ btn.disabled=false; say(navigator.onLine?'ส่งไปที่ iPad ไม่สำเร็จ ตรวจสอบอินเทอร์เน็ต':'ไม่มีอินเทอร์เน็ต · ให้คนไข้เซ็นในช่องลงชื่อบนจอนี้แทน (ใช้เมาส์หรือนิ้วบนจอสัมผัส)'); }
   };
 })();
 </script>
