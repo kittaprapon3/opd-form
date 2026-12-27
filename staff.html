@@ -6,11 +6,11 @@
 <meta name="robots" content="noindex,nofollow">
 <title>เจ้าหน้าที่ — คำขอมีเวชระเบียนผู้ป่วยนอก</title>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="form-sheet.css?v=202612271523">
+<link rel="stylesheet" href="form-sheet.css?v=202612271533">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
-<script src="config.js?v=202612271523"></script>
-<script src="form-sheet.js?v=202612271523"></script>
+<script src="config.js?v=202612271533"></script>
+<script src="form-sheet.js?v=202612271533"></script>
 <style>
   :root{--navy:#0b2e59;--line:#d5dde8;--bg:#f3f6fa;--accent:#1d5fbf;--err:#c0392b;--ok:#0f7a4a}
   *{box-sizing:border-box}
@@ -92,12 +92,14 @@
     .dbox{display:block;margin:0;padding:0;background:#fff}
   }
 </style>
+<script>if(window.self!==window.top)document.documentElement.classList.add("embed")</script>
+<style>html.embed header{display:none!important}html.embed body{background:#fff}</style>
 </head>
 <body>
 <header>
   <h1>คำขอมีเวชระเบียนผู้ป่วยนอก — เจ้าหน้าที่</h1>
   <span class="who" id="who"></span>
-  <a class="ghost" id="deskLink" href="desk.html" style="padding:8px 14px;border-radius:7px;font-weight:600;text-decoration:none;background:#14a3a3;color:#fff">✨ หน้าทำงานใหม่</a>
+  <a class="ghost" id="deskLink" href="desk.html" style="padding:8px 14px;border-radius:7px;font-weight:600;text-decoration:none;background:#14a3a3;color:#fff">← หน้าหลัก</a>
   <a class="ghost" id="vsLink" href="vs.html" style="display:none;padding:8px 14px;border-radius:7px;font-weight:600;text-decoration:none;background:rgba(255,255,255,.15);color:#fff">🩺 หน้า V/S</a>
   <a class="ghost" id="tplLink" href="templates.html" style="display:none;padding:8px 14px;border-radius:7px;font-weight:600;text-decoration:none;background:rgba(255,255,255,.15);color:#fff">📄 จัดการแบบฟอร์ม</a>
   <button class="ghost" id="editName" style="display:none">✎ ผู้พิมพ์ / หน่วย</button>

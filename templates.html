@@ -6,11 +6,11 @@
 <meta name="robots" content="noindex,nofollow">
 <title>จัดการแบบฟอร์ม — คำขอมีเวชระเบียนผู้ป่วยนอก</title>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="form-sheet.css?v=202612271523">
+<link rel="stylesheet" href="form-sheet.css?v=202612271533">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="config.js?v=202612271523"></script>
-<script src="form-sheet.js?v=202612271523"></script>
+<script src="config.js?v=202612271533"></script>
+<script src="form-sheet.js?v=202612271533"></script>
 <style>
   :root{--navy:#0b2e59;--line:#d5dde8;--bg:#f3f6fa;--accent:#1d5fbf;--err:#c0392b;--ok:#0f7a4a}
   *{box-sizing:border-box}
@@ -58,12 +58,14 @@
   body.preview .fbox{display:none}
   .help{font-size:13px;color:#43597a;line-height:1.6}
 </style>
+<script>if(window.self!==window.top)document.documentElement.classList.add("embed")</script>
+<style>html.embed header{display:none!important}html.embed body{background:#fff}</style>
 </head>
 <body>
 <header>
   <h1>📄 จัดการแบบฟอร์ม</h1>
   <span id="who" style="font-size:13px;opacity:.85"></span>
-  <a href="staff.html">← หน้าเจ้าหน้าที่</a>
+  <a href="desk.html">← หน้าหลัก</a>
 </header>
 <main>
   <div class="msg" id="gmsg"></div>

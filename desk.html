@@ -6,11 +6,12 @@
 <meta name="robots" content="noindex,nofollow">
 <title>งานเวชระเบียนวันนี้ — รพ.</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="form-sheet.css?v=202612271523">
+<link rel="stylesheet" href="form-sheet.css?v=202612271533">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
-<script src="config.js?v=202612271523"></script>
-<script src="form-sheet.js?v=202612271523"></script>
+<script src="config.js?v=202612271533"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+<script src="form-sheet.js?v=202612271533"></script>
 <style>
   :root{--ac:#0f766e;--ink:#18212f;--mut:#667085;--line:#e7eaee;--bg:#f6f7f9;--red:#b42318}
   *{box-sizing:border-box}
@@ -23,10 +24,15 @@
   a{color:var(--ac)}
   .hide{display:none!important}
   .shell{display:flex;height:100vh}
-  nav.rail{width:64px;flex:none;background:#101828;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 0}
+  nav.rail{width:84px;flex:none;background:#101828;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 0}
   .logo{width:36px;height:36px;border-radius:9px;background:var(--ac);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;margin-bottom:10px}
-  .ri{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#98a2b3}
+  .ri{width:72px;padding:8px 0 6px;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:3px;color:#b4bccb;text-decoration:none;font-size:11px;line-height:1.2;text-align:center}
   .ri.on{background:#1d2939;color:#fff}
+  .lc{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px}
+  .lc .qr{width:132px;height:132px;align-self:center}
+  .lc .qr img,.lc .qr canvas{width:132px!important;height:132px!important}
+  .tag{font-size:11px;font-weight:600;border-radius:999px;padding:2px 8px;background:#eef4ff;color:#3538cd;align-self:flex-start}
+  iframe.fr{position:absolute;inset:0;width:100%;height:100%;border:0}
   .ri:hover{background:#1d2939}
   header{height:64px;flex:none;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:16px;padding:0 24px}
   .search{margin-left:auto;display:flex;align-items:center;gap:8px;border:1px solid #d0d5dd;border-radius:8px;padding:7px 10px;width:360px;color:var(--mut);background:#fff}
@@ -98,15 +104,16 @@
 </div>
 
 <div class="shell hide" id="app">
-  <nav class="rail" aria-label="เมนู">
+  <nav class="rail" aria-label="เมนูหลัก">
     <div class="logo">OPD</div>
-    <a class="ri on" href="desk.html" aria-label="งานวันนี้" title="งานวันนี้"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 14h4"/></svg></a>
-    <a class="ri" href="vs.html" aria-label="สรุป V/S" title="สรุป V/S"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg></a>
-    <a class="ri" href="staff.html" aria-label="หน้าเจ้าหน้าที่แบบเดิม / Excel" title="หน้าเจ้าหน้าที่แบบเดิม / Excel"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></a>
-    <a class="ri" href="templates.html" aria-label="ตั้งค่าแบบฟอร์ม" title="ตั้งค่าแบบฟอร์ม" style="margin-top:auto"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg></a>
-    <button class="ri" id="logout" aria-label="ออกจากระบบ" title="ออกจากระบบ" style="border:0;background:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg></button>
+    <a class="ri" href="#today" data-v="today"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 14h4"/></svg><span>งานวันนี้</span></a>
+    <a class="ri" href="#vs" data-v="vs"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg><span>สรุป V/S</span></a>
+    <a class="ri" href="#all" data-v="all"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>คำขอทั้งหมด</span></a>
+    <a class="ri" href="#links" data-v="links"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3M21 14v7h-7"/></svg><span>ลิงก์ / QR</span></a>
+    <a class="ri" href="#tpl" data-v="tpl" style="margin-top:auto"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/></svg><span>แบบฟอร์ม</span></a>
+    <button class="ri" id="logout" style="border:0;background:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg><span>ออกระบบ</span></button>
   </nav>
-  <div style="flex:1;display:flex;flex-direction:column;min-width:0">
+  <div id="vToday" style="flex:1;display:flex;flex-direction:column;min-width:0">
     <header>
       <div style="font-size:18px;font-weight:700">งานเวชระเบียน</div>
       <input type="date" id="day" aria-label="วันที่" style="border:1px solid #d0d5dd;border-radius:8px;padding:5px 8px;font-size:13px;color:#344054">
@@ -157,6 +164,15 @@
         </div>
       </aside>
     </div>
+  </div>
+  <div id="vFrame" class="hide" style="flex:1;display:flex;flex-direction:column;min-width:0">
+    <header><div style="font-size:18px;font-weight:700" id="fTitle"></div><span class="meta" id="fSub"></span>
+      <button class="btn" id="fReload" style="margin-left:auto;padding:6px 12px">↻ รีเฟรช</button></header>
+    <div id="frames" style="flex:1;position:relative;background:#fff"></div>
+  </div>
+  <div id="vLinks" class="hide" style="flex:1;display:flex;flex-direction:column;min-width:0;overflow:auto">
+    <header><div style="font-size:18px;font-weight:700">ลิงก์และ QR ทั้งหมด</div><span class="meta">สรุปว่าแต่ละหน้าใช้ทำอะไร ใครใช้</span></header>
+    <div style="padding:20px 24px;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px" id="linkCards"></div>
   </div>
 </div>
 
@@ -340,7 +356,46 @@ $('#pPdf').onclick=async()=>{
   try{ (await FormSheet.pdf(curItems,null,curTpl)).save(`${cur.ref}_${(cur.fullname||'').replace(/[\\/:*?"<>|\s]+/g,'_')}.pdf`); try{ await sb.rpc('mark_printed',{p_id:cur.id}); }catch(e){} load(true); }
   catch(e){ $('#pMsg').textContent='สร้าง PDF ไม่สำเร็จ'; }
 };
-$('#openOld').onclick=e=>{ e.preventDefault(); if(cur) location.href='staff.html?open='+encodeURIComponent(cur.id); };
+
+/* ---------- เมนูซ้าย: สลับหน้าในแอปเดียว (#today #vs #all #links #tpl) ---------- */
+const BASE=location.href.replace(/[^/]*$/,'');
+const VIEWS={vs:['สรุป V/S','ผลการวัดทุกคน ค้นหาย้อนหลัง Excel','vs.html'],all:['คำขอทั้งหมด','ค้นหาทุกสถานะ แก้ข้อมูลผู้ป่วย Excel ประวัติการพิมพ์','staff.html'],tpl:['ตั้งค่าแบบฟอร์ม','อัปโหลดแบบฟอร์มใหม่ ปรับตำแหน่งช่อง','templates.html']};
+const frames={};
+function route(){
+  const v=(location.hash||'#today').slice(1).split('?')[0];
+  const view=VIEWS[v]?'frame':v==='links'?'links':'today';
+  document.querySelectorAll('.ri[data-v]').forEach(a=>a.classList.toggle('on',a.dataset.v===(VIEWS[v]||v==='links'?v:'today')));
+  $('#vToday').classList.toggle('hide',view!=='today'); $('#vFrame').classList.toggle('hide',view!=='frame'); $('#vLinks').classList.toggle('hide',view!=='links');
+  Object.entries(frames).forEach(([k,f])=>f.style.display=k===v?'block':'none');
+  if(view==='frame'){
+    const [t,sub,src]=VIEWS[v]; $('#fTitle').textContent=t; $('#fSub').textContent=sub;
+    const extra=(location.hash.split('?')[1]||'');
+    if(!frames[v]||extra){ if(frames[v]) frames[v].remove(); const f=document.createElement('iframe'); f.className='fr'; f.title=t; f.src=src+(extra?'?'+extra:''); $('#frames').appendChild(f); frames[v]=f;
+      if(extra) history.replaceState(null,'','#'+v); }
+  }
+  if(view==='today'&&rows.length) load(true);
+  if(view==='links') drawLinks();
+}
+window.addEventListener('hashchange',route);
+$('#fReload').onclick=()=>{ const v=location.hash.slice(1); if(frames[v]) frames[v].src=frames[v].src; };
+$('#openOld').onclick=e=>{ e.preventDefault(); if(cur) location.hash='#all?open='+encodeURIComponent(cur.id); };
+let linksDone=false;
+function drawLinks(){
+  if(linksDone) return; linksDone=true;
+  const L=[
+    ['หน้าคนไข้','คนไข้','สแกน QR กรอกคำขอเองจากมือถือ หรือเจ้าหน้าที่กรอกให้ที่คอมที่ต่อเครื่องอ่านบัตร','',true,'qr.html','พิมพ์โปสเตอร์ QR'],
+    ['หน้ามือถือ วัด V/S','เจ้าหน้าที่ข้างผู้ป่วย','ล็อกอินแล้วกรอกสัญญาณชีพ ส่งให้ รพ. เพิ่มลงหน้าจอโฮมได้เหมือนแอป','vsm.html',true],
+    ['หน้านี้ (งานเวชระเบียน)','เจ้าหน้าที่ รพ.','หน้าหลัก ดู V/S ใส่ HN พิมพ์แบบฟอร์ม เมนูซ้ายสลับไปหน้าอื่น','desk.html',false],
+    ['หน้าเซ็นชื่อบนไอแพด','ไอแพดที่เคาน์เตอร์','จับคู่ครั้งแรกจากปุ่ม "จับคู่ iPad" ในหน้าคนไข้ (บนคอมที่กรอกข้อมูล)','sign.html',false],
+    ['โปรแกรมอ่านบัตรประชาชน','คอม Windows ที่ต่อเครื่องอ่านบัตร','ดาวน์โหลด แตกไฟล์ แล้วเปิด install-autostart.bat ครั้งเดียว','https://github.com/kittaprapon3/opd-form/raw/main/cardreader.zip',false]];
+  $('#linkCards').innerHTML=L.map(([t,who,desc,path,qr,extra,extraT],i)=>{ const url=/^https?:/.test(path)?path:BASE+path;
+    return `<div class="lc"><span class="tag">${esc(who)}</span><b style="font-size:16px">${esc(t)}</b><div style="color:#475467;font-size:13px">${esc(desc)}</div>
+      ${qr?`<div class="qr" id="qr${i}"></div>`:''}<a href="${esc(url)}" target="_blank" rel="noopener" style="font-size:13px;word-break:break-all">${esc(url)}</a>
+      ${extra?`<a href="${esc(BASE+extra)}" target="_blank" rel="noopener" class="btn" style="align-self:flex-start;text-decoration:none">${esc(extraT)}</a>`:''}</div>`; }).join('');
+  const mk=()=>{ if(!window.QRCode) return setTimeout(mk,200); L.forEach(([,,,path,qr],i)=>{ if(qr) new QRCode($('#qr'+i),{text:BASE+path,width:264,height:264,correctLevel:QRCode.CorrectLevel.M}); }); };
+  mk();
+}
+route();
 </script>
 </body>
 </html>
