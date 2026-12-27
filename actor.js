@@ -21,7 +21,7 @@
   const join=(r,f,l)=>(r?(r.endsWith('.')?r:r+' '):'')+f+' '+l;
   function get(){ try{ return JSON.parse(sessionStorage.getItem(KEY)||'null'); }catch(e){ return null; } }
   const chips=new Set();
-  function paint(){ const a=get(); chips.forEach(el=>{ el.innerHTML=a?`<span>👤 ${esc(a.name)}</span><button type="button">เปลี่ยนผู้ใช้</button>`:''; const b=el.querySelector('button'); if(b) b.onclick=()=>Actor.change(); }); }
+  function paint(){ const a=get(); chips.forEach(el=>{ el.innerHTML=a?`<span>👤 ${esc(a.name)}${a.locked?' 🔒':''}</span>${a.locked?'':'<button type="button">เปลี่ยนผู้ใช้</button>'}`:''; const b=el.querySelector('button'); if(b) b.onclick=()=>Actor.change(); }); }
   function prompt(email,force){
     return new Promise(res=>{
       if(!st){ st=document.createElement('style'); st.textContent=css; document.head.appendChild(st); }
@@ -49,10 +49,20 @@
     UNIT, SNC, get,
     get name(){ const a=get(); return a?a.name:''; },
     /* เรียกหลังล็อกอินสำเร็จ: ถ้ายังไม่ได้กรอกในแท็บนี้ (หรือคนละบัญชี) จะบังคับกรอก */
-    async require(email,sb){ let a=get(); if(!a||(email&&a.email&&a.email!==email)){ a=await prompt(email); }
+    async require(email,sb,hint){
+      // บัญชีส่วนตัวที่ล็อกชื่อ: ใช้ชื่อจากระบบเลย ไม่ต้องกรอก
+      let prof=hint||null; if(sb) try{ const {data}=await sb.rpc('my_profile'); if(data&&data[0]) prof=data[0]; }catch(e){}
+      if(!prof){ try{ prof=JSON.parse(localStorage.getItem('opdLocked:'+(email||''))||'null'); }catch(e){} }
+      if(prof&&prof.name_locked&&prof.name){
+        const a={name:prof.name,fname:(prof.name.split(/\s+/).slice(-2)[0]||'').replace(/^.*\./,''),lname:prof.name.split(/\s+/).slice(-1)[0]||'',unit:UNIT,snc:SNC,email:email||'',locked:true,at:Date.now()};
+        try{ sessionStorage.setItem(KEY,JSON.stringify(a)); localStorage.setItem('opdLocked:'+(email||''),JSON.stringify({name:prof.name,name_locked:true})); }catch(e){}
+        Actor._sb=sb; Actor._email=email; paint(); return a; }
+      try{ localStorage.removeItem('opdLocked:'+(email||'')); }catch(e){}
+      let a=get(); if(!a||a.locked||(email&&a.email&&a.email!==email)){ a=await prompt(email); }
       if(sb) try{ await sb.rpc('set_my_profile',{p_name:a.name,p_unit:UNIT,p_snc:SNC}); }catch(e){}
       Actor._sb=sb; Actor._email=email; paint(); return a; },
-    async change(){ try{ sessionStorage.removeItem(KEY); }catch(e){} paint(); const a=await prompt(Actor._email);
+    get locked(){ const a=get(); return !!(a&&a.locked); },
+    async change(){ const cur=get(); if(cur&&cur.locked){ alert('บัญชีนี้เป็นบัญชีส่วนตัว ล็อกชื่อไว้: '+cur.name+'\nถ้าจะให้คนอื่นใช้ ให้ออกจากระบบแล้วเข้าด้วยบัญชีของคนนั้น หรือบัญชีกลาง'); return cur; } try{ sessionStorage.removeItem(KEY); }catch(e){} paint(); const a=await prompt(Actor._email);
       if(Actor._sb) try{ await Actor._sb.rpc('set_my_profile',{p_name:a.name,p_unit:UNIT,p_snc:SNC}); }catch(e){}
       (Actor.onchange||(()=>{}))(a); try{ new BroadcastChannel('opdActor').postMessage(a); }catch(e){} return a; },
     clear(){ try{ sessionStorage.removeItem(KEY); }catch(e){} paint(); },

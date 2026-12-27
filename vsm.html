@@ -12,8 +12,8 @@
 <title>วัด V/S — เจ้าหน้าที่ข้างผู้ป่วย</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=202612271820"></script>
-<script src="actor.js?v=202612271820"></script>
+<script src="config.js?v=202612271842"></script>
+<script src="actor.js?v=202612271842"></script>
 <style>
   :root{--ac:#0f766e;--ink:#18212f;--mut:#667085;--line:#e7eaee;--bg:#f6f7f9;--red:#b42318}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -70,7 +70,7 @@
 <link rel="manifest" href="manifest-vs.json">
 <meta name="theme-color" content="#0f766e">
 <link rel="apple-touch-icon" href="icons/vs-192.png">
-<script src="offline.js?v=202612271820"></script>
+<script src="offline.js?v=202612271842"></script>
 <script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 </head>
 <body>
@@ -169,14 +169,14 @@ async function enter(session,cachedMe){
     else if(!ok){ await sb.auth.signOut({scope:'local'}); show('vLogin'); return $('#lmsg').textContent='บัญชีนี้ยังไม่ได้รับสิทธิ์เจ้าหน้าที่'; }
     else { me={email:session.user.email}; try{ const {data}=await sb.rpc('my_profile'); if(data&&data[0]) me=data[0]; }catch(e){} OFF.put('kv',me,'vsmMe').catch(()=>{}); }
   }
-  await Actor.require(me.email||'', session?sb:null); me.name=Actor.name;
+  await Actor.require(me.email||'', session?sb:null, me); me.name=Actor.name;
   $('#who').textContent=[Actor.UNIT,'วัด V/S'].join(' · ');
   $('#me').textContent=(Actor.get()||{}).fname?Actor.get().fname.slice(0,2):'?';
   $('#me').title=Actor.name+' · แตะเพื่อเปลี่ยนผู้ใช้/ออกจากระบบ';
   show('vList'); await load();
   clearInterval(timer); timer=setInterval(()=>{ if(!document.hidden&&!$('#vList').classList.contains('hide')) load(); },20000);
 }
-$('#me').onclick=async()=>{ if(confirm('เปลี่ยนผู้ปฏิบัติงาน (ยศ ชื่อ สกุล)?\nกด "ยกเลิก" เพื่อเลือกออกจากระบบ')){ const a=await Actor.change(); $('#me').textContent=a.fname.slice(0,2); return; } const c=await OFF.counts(); if(confirm((c.vitals+c.reqs?`ยังมีข้อมูลรอส่ง ${c.vitals+c.reqs} รายการ จะส่งได้เมื่อเข้าสู่ระบบอีกครั้ง\n`:'')+'ออกจากระบบ?')){ OFF.del('kv','vsmRows').catch(()=>{}); OFF.del('kv','vsmMe').catch(()=>{}); Actor.clear(); sb.auth.signOut({scope:'local'}); show('vLogin'); } };
+$('#me').onclick=async()=>{ if(!Actor.locked&&confirm('เปลี่ยนผู้ปฏิบัติงาน (ยศ ชื่อ สกุล)?\nกด "ยกเลิก" เพื่อเลือกออกจากระบบ')){ const a=await Actor.change(); $('#me').textContent=a.fname.slice(0,2); return; } const c=await OFF.counts(); if(confirm((c.vitals+c.reqs?`ยังมีข้อมูลรอส่ง ${c.vitals+c.reqs} รายการ จะส่งได้เมื่อเข้าสู่ระบบอีกครั้ง\n`:'')+'ออกจากระบบ?')){ OFF.del('kv','vsmRows').catch(()=>{}); OFF.del('kv','vsmMe').catch(()=>{}); Actor.clear(); sb.auth.signOut({scope:'local'}); show('vLogin'); } };
 
 /* ---------- รายชื่อ ---------- */
 let srvRows=[], offlineList=false;

@@ -8,13 +8,13 @@
 <meta name="robots" content="noindex,nofollow">
 <title>งานเวชระเบียนวันนี้ — รพ.</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="form-sheet.css?v=202612271820">
+<link rel="stylesheet" href="form-sheet.css?v=202612271842">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
-<script src="config.js?v=202612271820"></script>
-<script src="actor.js?v=202612271820"></script>
+<script src="config.js?v=202612271842"></script>
+<script src="actor.js?v=202612271842"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-<script src="form-sheet.js?v=202612271820"></script>
+<script src="form-sheet.js?v=202612271842"></script>
 <style>
   :root{--ac:#0f766e;--ink:#18212f;--mut:#667085;--line:#e7eaee;--bg:#f6f7f9;--red:#b42318}
   *{box-sizing:border-box}
@@ -233,7 +233,8 @@ async function enter(session){
   if(!session||se){ if(!cached){ showLogin(); return $('#lmsg').textContent='ไม่มีอินเทอร์เน็ต · เข้าสู่ระบบครั้งแรกต้องใช้เน็ต'; } ME=cached; }
   else { ME={email:session.user.email}; try{ const {data}=await sb.rpc('my_profile'); if(data&&data[0]) ME=data[0]; }catch(e){} try{ localStorage.setItem('deskMe',JSON.stringify(ME)); }catch(e){} }
   $('#vLogin').classList.add('hide'); $('#app').classList.remove('hide');
-  await Actor.require(ME.email||(session&&session.user.email)||'', session?sb:null);
+  await Actor.require(ME.email||(session&&session.user.email)||'', session?sb:null, ME);
+  $('#editMe').style.display=Actor.locked?'none':'';
   ME.name=Actor.name; ME.unit_name=Actor.UNIT; ME.snc=Actor.SNC; showMe();
   Actor.onchange=()=>{ ME.name=Actor.name; showMe(); if(cur) drawSheet(); };
   await load();
