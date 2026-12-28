@@ -47,21 +47,21 @@ const OFF=(()=>{
   }
   /* ---------- V/S ---------- */
   async function queueVitals(rec){ rec.cid=rec.cid||uid(); rec.created=rec.created||new Date().toISOString(); rec.status='pending'; await put('vitals',rec); return rec.cid; }
-  async function flushVitals(sb){
+  async function flushVitals(sb,key){
     const out={sent:[],failed:[],needLogin:false};
     const reqs=await all('reqs');
     for(const v of (await all('vitals')).filter(x=>x.status==='pending')){
       let rid=v.request_id;
       if(!rid&&v.req_cid){
         const q=reqs.find(x=>x.cid===v.req_cid); if(!q||q.status!=='sent') continue;   // รอคำขอส่งก่อน
-        const {data,error}=await sb.from('requests').select('id').eq('ref',q.ref).maybeSingle();
+        const {data,error}=key? await sb.rpc('vs_ref_id',{p_key:key,p_ref:q.ref}).then(r=>({data:r.data?{id:r.data}:null,error:r.error})) : await sb.from('requests').select('id').eq('ref',q.ref).maybeSingle();
         if(error){ if(/JWT|auth|permission/i.test(error.message)){ out.needLogin=true; break; } if(isNet(error)) break; continue; }
         if(!data) continue; rid=data.id;
       }
       if(!rid) continue;
-      let res; try{ res=await sb.from('vitals').insert({...v.data,request_id:rid,client_id:v.cid}); }catch(e){ res={error:e}; }
+      let res; try{ if(key){ const {measured_by,...d}=v.data; res=await sb.rpc('vs_insert',{p_key:key,p_request_id:rid,p_data:d,p_by:measured_by||'',p_client_id:v.cid}); } else res=await sb.from('vitals').insert({...v.data,request_id:rid,client_id:v.cid}); }catch(e){ res={error:e}; }
       if(res.error&&res.error.code!=='23505'){
-        if(/JWT|auth|permission|row-level/i.test(res.error.message||'')){ out.needLogin=true; break; }
+        if(/JWT|auth|permission|row-level|QR หมดอายุ/i.test(res.error.message||'')||res.error.code==='28000'){ out.needLogin=true; break; }
         if(isNet(res.error)) break;
         v.status='error'; v.error=res.error.message; await put('vitals',v); out.failed.push(v); continue;
       }
@@ -75,9 +75,9 @@ const OFF=(()=>{
     return {reqs:R.filter(x=>x.status==='pending').length, vitals:V.filter(x=>x.status==='pending').length, errors:R.filter(x=>x.status==='error').length+V.filter(x=>x.status==='error').length}; }
 
   /* ส่งอัตโนมัติ: ตอนเน็ตกลับมา + ทุก 20 วินาที */
-  function autoSync(getSb,{vitals=false,onResult}={}){
+  function autoSync(getSb,{vitals=false,onResult,vsKey}={}){
     const run=async()=>{ if(busy||!navigator.onLine) return; const sb=getSb(); if(!sb) return; busy=true;
-      try{ const a=await flushRequests(sb), b=vitals?await flushVitals(sb):{sent:[],failed:[]}; await cleanup();
+      try{ const a=await flushRequests(sb), b=vitals?await flushVitals(sb,vsKey?vsKey():null):{sent:[],failed:[]}; await cleanup();
         if(onResult&&(a.sent.length||a.failed.length||b.sent.length||b.failed.length||b.needLogin)) onResult(a,b); }
       catch(e){} finally{ busy=false; changed(); } };
     window.addEventListener('online',()=>{ changed(); setTimeout(run,800); });

@@ -12,8 +12,8 @@
 <title>วัด V/S — เจ้าหน้าที่ข้างผู้ป่วย</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=202612271904"></script>
-<script src="actor.js?v=202612271904"></script>
+<script src="config.js?v=202612281553"></script>
+<script src="actor.js?v=202612281553"></script>
 <style>
   :root{--ac:#0f766e;--ink:#18212f;--mut:#667085;--line:#e7eaee;--bg:#f6f7f9;--red:#b42318}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -71,7 +71,7 @@
 <link rel="manifest" href="manifest-vs.json">
 <meta name="theme-color" content="#0f766e">
 <link rel="apple-touch-icon" href="icons/vs-192.png">
-<script src="offline.js?v=202612271904"></script>
+<script src="offline.js?v=202612281553"></script>
 <script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 </head>
 <body>
@@ -80,12 +80,8 @@
 <div id="vLogin" class="hide" style="padding:0 16px">
   <div class="login">
     <div class="h1">วัด V/S</div>
-    <div class="sub">เจ้าหน้าที่ข้างผู้ป่วย · ใช้บัญชีเดียวกับหน้าเจ้าหน้าที่</div>
-    <form id="lf">
-      <label for="email">ชื่อผู้ใช้ หรือ อีเมล</label><input id="email" autocomplete="username" autocapitalize="none" spellcheck="false" required>
-      <label for="pw">รหัสผ่าน</label><input id="pw" type="password" autocomplete="current-password" required>
-      <button class="main" style="margin-top:18px" id="lbtn">เข้าสู่ระบบ</button>
-    </form>
+    <div class="sub" id="lsub">สแกน QR หน้า V/S จากเจ้าหน้าที่ เพื่อเริ่มใช้งาน</div>
+    <p style="font-size:15px;line-height:1.6;color:var(--ink2,#475467);margin-top:14px">ขอ QR ได้จากแอปเจ้าหน้าที่ → เมนู <b>ลิงก์ / QR</b> → <b>QR หน้า V/S</b><br>สแกนครั้งเดียว เครื่องนี้จะจำไว้</p>
     <p class="err" id="lmsg"></p>
   </div>
 </div>
@@ -140,58 +136,46 @@ let sb=null, rows=[], tab='todo', cur=null, curV=null, alc='', smk='', last=null
 function ageOf(dob){ const b=new Date(dob); if(isNaN(b)) return ''; const n=new Date(); let a=n.getFullYear()-b.getFullYear(); if(n<new Date(n.getFullYear(),b.getMonth(),b.getDate())) a--; return a; }
 function dayRange(){ const d=new Date(Date.now()+7*3600e3).toISOString().slice(0,10), s=new Date(d+'T00:00:00+07:00'); return [s.toISOString(),new Date(+s+864e5).toISOString()]; }
 
+/* ---------- เข้าใช้งานด้วย QR (รหัสลับในลิงก์) ไม่ต้องล็อกอิน · บังคับกรอกชื่อผู้วัดก่อนเริ่มงาน ---------- */
+let KEY='';
 (async function init(){
   if(!CFG.SUPABASE_URL||!window.supabase){ document.body.innerHTML='<p style="padding:20px">ยังไม่ได้ตั้งค่า config.js</p>'; return; }
-  sb=window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY);
-  let session=null; try{ ({data:{session}}=await sb.auth.getSession()); }catch(e){}
-  if(session) enter(session);
-  else { const me=await OFF.get('kv','vsmMe').catch(()=>null); if(!navigator.onLine&&me) enter(null,me); else show('vLogin'); }
-  sb.auth.onAuthStateChange(ev=>{ if(ev==='SIGNED_OUT'){ clearInterval(timer); show('vLogin'); } });
-  const run=OFF.autoSync(()=>sb,{vitals:true,onResult:(a,b)=>{
-    if(b.needLogin) toast('ต้องเข้าสู่ระบบใหม่ เพื่อส่ง V/S ที่ค้างอยู่',false);
+  sb=window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
+  try{ const u=new URL(location.href), k=u.searchParams.get('k'); if(k){ localStorage.setItem('vsKey',k); u.searchParams.delete('k'); history.replaceState(null,'',u.pathname+(u.search||'')+u.hash); } KEY=localStorage.getItem('vsKey')||''; }catch(e){}
+  if(!KEY) return show('vLogin');
+  if(navigator.onLine){ let ok=null; try{ const {data,error}=await sb.rpc('vs_key_check',{p_key:KEY}); if(!error) ok=data; }catch(e){}
+    if(ok===false) return keyGone(); }
+  const run=OFF.autoSync(()=>sb,{vitals:true,vsKey:()=>KEY,onResult:(a,b)=>{
+    if(b.needLogin) toast('QR หมดอายุ · สแกน QR ใหม่เพื่อส่ง V/S ที่ค้างอยู่',false);
     else if(a.sent.length||b.sent.length) toast(`ส่งข้อมูลที่ค้างไว้แล้ว${a.sent.length?' · คำขอ '+a.sent.length:''}${b.sent.length?' · V/S '+b.sent.length:''}`,false);
     if(!$('#vList').classList.contains('hide')) load(); }});
   OFF.banner($('#offBar'),{syncNow:run});
   window.addEventListener('off-change',()=>{ if(!$('#vList').classList.contains('hide')) mergeLocal().then(render); });
+  enter();
 })();
-$('#lf').onsubmit=async e=>{
-  e.preventDefault(); $('#lbtn').disabled=true; $('#lmsg').textContent='';
-  const u=$('#email').value.trim().toLowerCase();
-  const {data,error}=await sb.auth.signInWithPassword({email:u.includes('@')?u:u+'@opd.local',password:$('#pw').value});
-  $('#lbtn').disabled=false;
-  if(error) return $('#lmsg').textContent='ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง';
-  $('#pw').value=''; enter(data.session);
-};
-async function enter(session,cachedMe){
-  let me=cachedMe||null;
-  if(session){
-    const {data:ok,error}=await sb.rpc('is_staff');
-    if(error&&OFF.isNet(error)){ const c=await OFF.get('kv','vsmMe').catch(()=>null); if(c&&c.email===session.user.email) me=c; else { show('vLogin'); return $('#lmsg').textContent='ไม่มีอินเทอร์เน็ต · เข้าสู่ระบบครั้งแรกต้องใช้เน็ต'; } }
-    else if(!ok){ await sb.auth.signOut({scope:'local'}); show('vLogin'); return $('#lmsg').textContent='บัญชีนี้ยังไม่ได้รับสิทธิ์เจ้าหน้าที่'; }
-    else { me={email:session.user.email}; try{ const {data}=await sb.rpc('my_profile'); if(data&&data[0]) me=data[0]; }catch(e){} OFF.put('kv',me,'vsmMe').catch(()=>{}); }
-  }
-  await Actor.require(me.email||'', session?sb:null, me); me.name=Actor.name;
+function keyGone(){ try{ localStorage.removeItem('vsKey'); }catch(e){} KEY=''; clearInterval(timer); show('vLogin');
+  $('#lmsg').textContent='QR นี้หมดอายุแล้ว (เจ้าหน้าที่เปลี่ยน QR ใหม่) · กรุณาสแกน QR ใหม่'; }
+const keyErr=e=>e&&(e.code==='28000'||/QR หมดอายุ/.test(e.message||''));
+async function enter(){
+  await Actor.require('', null, null);
   $('#who').textContent=[Actor.UNIT,'วัด V/S'].join(' · ');
   $('#me').textContent=(Actor.get()||{}).fname?Actor.get().fname.slice(0,2):'?';
-  $('#me').title=Actor.name+' · แตะเพื่อเปลี่ยนผู้ใช้/ออกจากระบบ';
+  $('#me').title=Actor.name+' · แตะเพื่อเปลี่ยนผู้วัด';
   show('vList'); await load();
   clearInterval(timer); timer=setInterval(()=>{ if(!document.hidden&&!$('#vList').classList.contains('hide')) load(); },20000);
 }
-$('#me').onclick=async()=>{ if(!Actor.locked&&confirm('เปลี่ยนผู้ปฏิบัติงาน (ยศ ชื่อ สกุล)?\nกด "ยกเลิก" เพื่อเลือกออกจากระบบ')){ const a=await Actor.change(); $('#me').textContent=a.fname.slice(0,2); return; } const c=await OFF.counts(); if(confirm((c.vitals+c.reqs?`ยังมีข้อมูลรอส่ง ${c.vitals+c.reqs} รายการ จะส่งได้เมื่อเข้าสู่ระบบอีกครั้ง\n`:'')+'ออกจากระบบ?')){ OFF.del('kv','vsmRows').catch(()=>{}); OFF.del('kv','vsmMe').catch(()=>{}); Actor.clear(); sb.auth.signOut({scope:'local'}); show('vLogin'); } };
+$('#me').onclick=async()=>{ const a=await Actor.change(); $('#me').textContent=a.fname.slice(0,2); $('#me').title=a.name+' · แตะเพื่อเปลี่ยนผู้วัด'; };
 
 /* ---------- รายชื่อ ---------- */
 let srvRows=[], offlineList=false;
 async function load(){
   const term=$('#q').value.trim().replace(/[,()*%\\]/g,' ').trim();
-  let q=sb.from('requests').select('id,ref,created_at,fullname,status,sex:data->>sex,dob:data->>dob,allergy:data->>allergy,drug:data->>drug,vitals(id,measured_at,measured_by)')
-    .neq('status','ยกเลิก').order('created_at',{ascending:true}).limit(200);
-  if(term) q=q.or(`fullname.ilike.*${term}*,ref.ilike.*${term}*`); else { const [a,b]=dayRange(); q=q.gte('created_at',a).lt('created_at',b); }
-  let data=null,error=null; try{ ({data,error}=await q); }catch(e){ error=e; }
+  let data=null,error=null; try{ ({data,error}=await sb.rpc('vs_list',{p_key:KEY,p_term:term||null})); }catch(e){ error=e; }
+  if(error&&keyErr(error)) return keyGone();
   if(error){
     if(OFF.isNet(error)){ const c=await OFF.get('kv','vsmRows').catch(()=>null);
       srvRows=(c&&c.day===dayRange()[0])?c.rows:[]; offlineList=true; await mergeLocal(); render();
       $('#upd').textContent='ไม่มีอินเทอร์เน็ต · แสดงรายชื่อล่าสุดที่โหลดไว้'+(c?' ('+new Date(c.at).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})+')':''); return; }
-    if(/JWT|auth/i.test(error.message)) return show('vLogin');
     $('#rows').innerHTML=`<div class="empty">โหลดไม่สำเร็จ: ${esc(error.message)}</div>`; return; }
   srvRows=data; offlineList=false;
   if(!term) OFF.put('kv',{day:dayRange()[0],at:Date.now(),rows:data},'vsmRows').catch(()=>{});
@@ -240,7 +224,7 @@ async function openForm(r){
   if(pv){ const rec=await OFF.get('vitals',pv._pending); if(rec){ curPend=rec; F.forEach(([k])=>$('#f_'+k).value=rec.data[k]??''); $('#fNote').value=rec.data.note||''; alc=rec.data.alcohol||''; smk=rec.data.smoking||'';
     $('#send').textContent='บันทึกการแก้ไข'; $('#fMeta').textContent='ยังรอส่ง · บันทึกในเครื่องเมื่อ '+dt(rec.created); } }
   else if(real.length){
-    let data=null; try{ ({data}=await sb.from('vitals').select('*').eq('request_id',r.id).order('measured_at',{ascending:false}).limit(1)); }catch(e){}
+    let data=null; try{ const res=await sb.rpc('vs_latest',{p_key:KEY,p_request_id:r.id}); if(res.error&&keyErr(res.error)) return keyGone(); data=res.data?[res.data]:null; }catch(e){}
     if(data&&data[0]){ curV=data[0]; F.forEach(([k])=>$('#f_'+k).value=curV[k]??''); $('#fNote').value=curV.note||''; alc=curV.alcohol||''; smk=curV.smoking||'';
       $('#send').textContent='บันทึกการแก้ไข'; $('#fMeta').textContent=`ส่งแล้ว ${dt(curV.measured_at)} โดย ${curV.measured_by||'-'}`; }
     else { $('#fMeta').textContent='ส่ง V/S ของคนนี้ไปแล้ว · ไม่มีอินเทอร์เน็ต ดู/แก้ค่าเดิมไม่ได้ตอนนี้'; $('#send').disabled=true; }
@@ -279,7 +263,8 @@ $('#send').onclick=async()=>{
     toast((curPend?'แก้ไขแล้ว · ':'')+'บันทึก V/S ของ '+cur.fullname+' ไว้ในเครื่อง · จะส่งเองเมื่อเน็ตกลับมา',!curPend); show('vList'); await mergeLocal(); render(); };
   if(curPend||local||(!navigator.onLine&&!curV)) return toQueue();
   const cid=OFF.uid();
-  let res; try{ res=await (curV?sb.from('vitals').update({...o,updated_by:Actor.name}).eq('id',curV.id).select().single():sb.from('vitals').insert({...o,measured_by:Actor.name,request_id:cur.id,client_id:cid}).select().single()); }catch(e){ res={error:e}; }
+  let res; try{ res=curV? await sb.rpc('vs_update',{p_key:KEY,p_id:curV.id,p_data:o,p_by:Actor.name}) : await sb.rpc('vs_insert',{p_key:KEY,p_request_id:cur.id,p_data:o,p_by:Actor.name,p_client_id:cid}); if(!res.error&&!curV) res.data={id:res.data}; }catch(e){ res={error:e}; }
+  if(res.error&&keyErr(res.error)){ if(!curV) await toQueue(); return keyGone(); }
   if(res.error&&OFF.isNet(res.error)&&!curV) return toQueue();
   $('#send').disabled=false;
   if(res.error) return $('#fErr').textContent=(OFF.isNet(res.error)?'ไม่มีอินเทอร์เน็ต · แก้ไขค่าที่ส่งแล้วต้องใช้เน็ต':'ส่งไม่สำเร็จ: '+res.error.message);
@@ -291,7 +276,7 @@ let toT=null;
 function toast(t,canUndo){ $('#tText').textContent=t; $('#undo').classList.toggle('hide',!canUndo); $('#toast').style.display='flex'; clearTimeout(toT); toT=setTimeout(()=>{ $('#toast').style.display='none'; last=null; },6000); }
 $('#undo').onclick=async()=>{ if(!last) return; const l=last; last=null; $('#toast').style.display='none';
   if(l.queued){ await OFF.del('vitals',l.queued); toast('ยกเลิก V/S ของ '+l.name+' แล้ว',false); await mergeLocal(); render(); return; }
-  const {error}=await sb.from('vitals').delete().eq('id',l.id); toast(error?'เลิกทำไม่สำเร็จ: '+error.message:'ยกเลิกการส่งของ '+l.name+' แล้ว',false); load(); };
+  const {error}=await sb.rpc('vs_undo',{p_key:KEY,p_id:l.id}); toast(error?'เลิกทำไม่สำเร็จ: '+error.message:'ยกเลิกการส่งของ '+l.name+' แล้ว',false); load(); };
 </script>
 </body>
 </html>

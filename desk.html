@@ -8,13 +8,13 @@
 <meta name="robots" content="noindex,nofollow">
 <title>งานเวชระเบียนวันนี้ — รพ.</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="form-sheet.css?v=202612271904">
+<link rel="stylesheet" href="form-sheet.css?v=202612281553">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
-<script src="config.js?v=202612271904"></script>
-<script src="actor.js?v=202612271904"></script>
+<script src="config.js?v=202612281553"></script>
+<script src="actor.js?v=202612281553"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-<script src="form-sheet.js?v=202612271904"></script>
+<script src="form-sheet.js?v=202612281553"></script>
 <style>
   :root{--ac:#0f766e;--ink:#18212f;--mut:#667085;--line:#e7eaee;--bg:#f6f7f9;--red:#b42318}
   *{box-sizing:border-box}
@@ -395,19 +395,26 @@ window.addEventListener('hashchange',route);
 $('#fReload').onclick=()=>{ const v=location.hash.slice(1); if(frames[v]) frames[v].src=frames[v].src; };
 $('#openOld').onclick=e=>{ e.preventDefault(); if(cur) location.hash='#all?open='+encodeURIComponent(cur.id); };
 let linksDone=false;
-function drawLinks(){
-  if(linksDone) return; linksDone=true;
+async function drawLinks(force){
+  if(linksDone&&!force) return; linksDone=true;
+  let vsKey=null; try{ const {data}=await sb.rpc('vs_key_get'); if(data&&data[0]) vsKey=data[0]; }catch(e){}
   const L=[
     ['หน้าคนไข้','คนไข้','สแกน QR กรอกคำขอเองจากมือถือ หรือเจ้าหน้าที่กรอกให้ที่คอมที่ต่อเครื่องอ่านบัตร','',true,'qr.html','พิมพ์โปสเตอร์ QR'],
     ['แอปคนไข้กรอกเอง (สีแดง)','เครื่องที่ตั้งให้คนไข้กรอกเอง','เปิดลิงก์นี้ด้วย Chrome/Edge แล้วกดติดตั้ง (⊕) จะได้แอปสีแดง มีแค่หน้ากรอกคำขอ ไม่มีเมนูเจ้าหน้าที่ · ใช้ได้ตอนไม่มีเน็ต','index.html?app=patient',false],
-    ['หน้ามือถือ วัด V/S','เจ้าหน้าที่ข้างผู้ป่วย','ล็อกอินแล้วกรอกสัญญาณชีพ ส่งให้ รพ. เพิ่มลงหน้าจอโฮมได้เหมือนแอป','vsm.html',true],
+    ['QR หน้า V/S (ไม่ต้องล็อกอิน)','พยาบาลข้างผู้ป่วย','สแกนแล้วกรอกชื่อผู้วัดก็ใช้ได้เลย · QR มีรหัสลับ ห้ามส่งต่อนอกหน่วย · หลุดออกไปให้กด "เปลี่ยน QR"',vsKey?'vsm.html?k='+vsKey.token:'vsm.html',true,'#vsrot','เปลี่ยน QR (QR เก่าใช้ไม่ได้ทันที)'],
     ['หน้านี้ (งานเวชระเบียน)','เจ้าหน้าที่ รพ.','หน้าหลัก ดู V/S ใส่ HN พิมพ์แบบฟอร์ม เมนูซ้ายสลับไปหน้าอื่น','desk.html',false],
     ['หน้าเซ็นชื่อบนไอแพด','ไอแพดที่เคาน์เตอร์','จับคู่ครั้งแรกจากปุ่ม "จับคู่ iPad" ในหน้าคนไข้ (บนคอมที่กรอกข้อมูล)','sign.html',false],
     ['โปรแกรมอ่านบัตรประชาชน','คอม Windows ที่ต่อเครื่องอ่านบัตร','ดาวน์โหลด แตกไฟล์ แล้วเปิด install-autostart.bat ครั้งเดียว','https://github.com/kittaprapon3/opd-form/raw/main/cardreader.zip',false]];
   $('#linkCards').innerHTML=L.map(([t,who,desc,path,qr,extra,extraT],i)=>{ const url=/^https?:/.test(path)?path:BASE+path;
     return `<div class="lc"><span class="tag">${esc(who)}</span><b style="font-size:16px">${esc(t)}</b><div style="color:#475467;font-size:13px">${esc(desc)}</div>
       ${qr?`<div class="qr" id="qr${i}"></div>`:''}<a href="${esc(url)}" target="_blank" rel="noopener" style="font-size:13px;word-break:break-all">${esc(url)}</a>
-      ${extra?`<a href="${esc(BASE+extra)}" target="_blank" rel="noopener" class="btn" style="align-self:flex-start;text-decoration:none">${esc(extraT)}</a>`:''}</div>`; }).join('');
+      ${extra==='#vsrot'?`<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="vsPrint">พิมพ์ QR</button><button type="button" class="btn" id="vsRot" style="color:#b42318">${esc(extraT)}</button></div>${vsKey?`<div style="font-size:12px;color:#667085">QR ชุดนี้ตั้งเมื่อ ${new Date(vsKey.rotated_at).toLocaleString('th-TH')}</div>`:''}`
+        :extra?`<a href="${esc(BASE+extra)}" target="_blank" rel="noopener" class="btn" style="align-self:flex-start;text-decoration:none">${esc(extraT)}</a>`:''}</div>`; }).join('');
+  const rot=$('#vsRot'); if(rot) rot.onclick=async()=>{ if(!confirm('เปลี่ยน QR หน้า V/S?\nมือถือทุกเครื่องที่ใช้ QR เดิมจะต้องสแกน QR ใหม่ และต้องพิมพ์ QR ใหม่ติดแทน')) return;
+    const {error}=await sb.rpc('vs_key_rotate'); if(error) return alert('เปลี่ยนไม่สำเร็จ: '+error.message); drawLinks(true); };
+  const pr=$('#vsPrint'); if(pr) pr.onclick=()=>{ const i=L.findIndex(x=>x[5]==='#vsrot'), c=$('#qr'+i).querySelector('canvas,img'); if(!c) return;
+    const src=c.tagName==='CANVAS'?c.toDataURL():c.src, w=window.open('','_blank'); if(!w) return;
+    w.document.write(`<title>QR หน้า V/S</title><body style="font-family:Sarabun,sans-serif;text-align:center;padding:40px"><h1 style="margin:0">วัด V/S (พยาบาล)</h1><p style="font-size:20px">สแกน แล้วกรอกยศ ชื่อ สกุลผู้วัด</p><img src="${src}" style="width:360px;height:360px;image-rendering:pixelated"><p style="font-size:16px;color:#b42318">เฉพาะเจ้าหน้าที่ · ห้ามถ่ายรูปส่งต่อ</p><script>onload=()=>setTimeout(()=>print(),300)<\/script></body>`); w.document.close(); };
   const mk=()=>{ if(!window.QRCode) return setTimeout(mk,200); L.forEach(([,,,path,qr],i)=>{ if(qr) new QRCode($('#qr'+i),{text:BASE+path,width:264,height:264,correctLevel:QRCode.CorrectLevel.M}); }); };
   mk();
 }
